@@ -74,6 +74,53 @@ A fact found by web search or written by the AI has evidence from several places
 `source_id` column covers the single-source case now; Phase 4 adds the `fact_sources`
 pivot for many-to-many evidence without changing the intake tables.
 
+### Readers are pure PHP, with one small package (Phase 3)
+
+PDFs are read with `smalot/pdfparser`, which needs no Ghostscript, poppler or other
+system binary — important because knowledge.md rule 9 says no system installs without
+asking, and the app has to run on a plain Windows Laragon/Herd box. Text/CSV are read
+directly, DOCX by unzipping `word/document.xml`, and photos through Gemini's vision.
+HTML is turned into text with `strip_tags` after removing `script`/`style`/`iframe`,
+rather than adding a DOM parser we would only use for this one job. Scanned PDFs fail
+with "upload a photo instead" instead of pretending to read them.
+
+### The SSRF guard runs on every hop (Phase 3)
+
+`UrlGuard` allows only http/https, refuses credentials in the URL, refuses
+`localhost`/`*.internal`/metadata hostnames, resolves the hostname, and rejects the
+download if **any** resolved address is loopback, RFC1918, link-local or metadata.
+`LinkReader` follows redirects by hand (`allow_redirects => false`, max 3) so each
+`Location` goes through the guard again — a public page cannot redirect us into
+`169.254.169.254`. Timeout 10 s, body capped at 2 MB via `on_headers`. Known residual
+risk: DNS rebinding between our lookup and Guzzle's own connection; pinning the IP
+would need a custom cURL resolver, which is more complexity than this assignment needs.
+
+### Three queued jobs in a chain, not one big job (Phase 3)
+
+`ReadSourcesJob` → `ResearchSiteJob` → `ExtractFactsJob` run as a `Bus::chain`, so each
+step can be retried or reasoned about alone and the source rows show progress while the
+first one runs. Each job catches its own failures: one bad link never stops the rest.
+The owner-facing page polls a partial Inertia reload every two seconds rather than
+opening a websocket — the same simple pattern the assignment asks for.
+
+### AI calls are separate: search first, extract second (Phase 3)
+
+Gemini's Google Search grounding and strict JSON output are used in two different
+calls. Mixing the search tool with a response schema in one call is fragile, and
+splitting them gives us the grounding URLs (stored with the search summary) plus a
+clean, validated JSON extraction step. Facts from a link, search or photo are
+`unverified`; facts from the owner's own notes are `confirmed` (knowledge.md rule 2).
+Re-running the pipeline skips sources that already have facts, so the review screen in
+Phase 4 cannot be duplicated by accident.
+
+### Where AI failures are shown (Phase 3)
+
+The search step owns one `search` source named "Web research". If the key is missing or
+Gemini errors, that row gets `fetch_status=failed` and the plain reason, which the
+existing source list already renders. Fact-extraction failures are logged and appended
+there too when the search row has no reason of its own, so the owner is never left with
+an empty page and no explanation.
+
 ## What I cut
 
 - **Laravel Boost** — an AI coding helper; not needed for the deliverable.
@@ -86,8 +133,6 @@ pivot for many-to-many evidence without changing the intake tables.
 
 ## What's next
 
-- Phase 3: source readers (PDF/TXT/CSV/image vision, link reader with SSRF guards,
-  Gemini search grounding), each as a small service behind a queue job.
 - Phase 4: normalisation, dedup, conflicts, disambiguation, review screen, gate.
 - Phase 5: generation with strict JSON schema + fact guard.
 - Phase 6: section editor and single-section regeneration.

@@ -1,12 +1,14 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
     FileText,
     Link2,
     type LucideIcon,
+    Loader2,
     Search,
     StickyNote,
 } from 'lucide-react';
+import { useEffect } from 'react';
 import SiteStatusBadge from '@/components/site-status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -65,10 +67,39 @@ function sourceDetails(source: SiteSource): string {
 export default function ShowSite({
     site,
     sources,
+    reading,
+    facts_count: factsCount,
+    ai_configured: aiConfigured,
 }: {
     site: SiteDetail;
     sources: SiteSource[];
+    reading: boolean;
+    facts_count: number;
+    ai_configured: boolean;
 }) {
+    // While the queue works, ask the server for fresh source rows.
+    useEffect(() => {
+        if (!reading) {
+            return;
+        }
+
+        const interval = setInterval(() => {
+            router.reload({ only: ['sources', 'reading', 'facts_count'] });
+        }, 2000);
+
+        return () => clearInterval(interval);
+    }, [reading]);
+
+    const readableSources = sources.filter(
+        (source) => source.type !== 'search',
+    );
+    const hasRead = sources.some(
+        (source) =>
+            source.fetch_status === 'ok' ||
+            source.fetch_status === 'blocked' ||
+            source.fetch_status === 'failed',
+    );
+
     return (
         <>
             <Head title={site.name} />
@@ -144,6 +175,25 @@ export default function ShowSite({
                                                         </span>
                                                     )}
                                                     {source.fetch_status ===
+                                                        'pending' && (
+                                                        <Badge
+                                                            variant="outline"
+                                                            className="border-transparent bg-sky-100 text-sky-900 dark:bg-sky-500/15 dark:text-sky-300"
+                                                        >
+                                                            <Loader2 className="size-3 animate-spin" />
+                                                            Reading
+                                                        </Badge>
+                                                    )}
+                                                    {source.fetch_status ===
+                                                        'ok' && (
+                                                        <Badge
+                                                            variant="outline"
+                                                            className="border-transparent bg-emerald-100 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-300"
+                                                        >
+                                                            Read
+                                                        </Badge>
+                                                    )}
+                                                    {source.fetch_status ===
                                                         'blocked' && (
                                                         <Badge
                                                             variant="outline"
@@ -181,18 +231,56 @@ export default function ShowSite({
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Next step</CardTitle>
+                        <CardTitle>Read my sources</CardTitle>
                         <CardDescription>
-                            Reading these sources and searching the web for this
-                            business happens on the queue, so this page does not
-                            have to wait.
+                            We read your files and links, search the web for
+                            this business, and pull out the facts we find. It
+                            runs in the background, so this page does not have
+                            to wait.
                         </CardDescription>
                     </CardHeader>
-                    <CardContent className="flex flex-wrap items-center gap-3">
-                        <Button disabled>Read my sources</Button>
-                        <p className="text-xs text-muted-foreground">
-                            Coming in the next step of the build.
-                        </p>
+                    <CardContent className="space-y-3">
+                        <div className="flex flex-wrap items-center gap-3">
+                            <Button
+                                onClick={() =>
+                                    router.post(
+                                        `/sites/${site.id}/read`,
+                                        {},
+                                        { preserveScroll: true },
+                                    )
+                                }
+                                disabled={
+                                    reading || readableSources.length === 0
+                                }
+                            >
+                                {reading
+                                    ? 'Reading…'
+                                    : hasRead
+                                      ? 'Read again'
+                                      : 'Read my sources'}
+                            </Button>
+                            {readableSources.length === 0 && (
+                                <p className="text-xs text-muted-foreground">
+                                    Add a file, link or note first.
+                                </p>
+                            )}
+                            {!reading && factsCount > 0 && (
+                                <p className="text-sm text-muted-foreground">
+                                    {factsCount}{' '}
+                                    {factsCount === 1 ? 'fact' : 'facts'} found
+                                    so far. Reviewing and confirming them comes
+                                    next.
+                                </p>
+                            )}
+                        </div>
+
+                        {!aiConfigured && (
+                            <p className="text-xs text-amber-700 dark:text-amber-400">
+                                Web search and image reading need a
+                                GEMINI_API_KEY in .env. Text files, PDFs, Word
+                                documents and links work without it.
+                            </p>
+                        )}
                     </CardContent>
                 </Card>
             </div>

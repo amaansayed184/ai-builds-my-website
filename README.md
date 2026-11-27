@@ -52,8 +52,15 @@ the repo.
 composer run dev
 ```
 
-That starts the PHP dev server (http://localhost:8000), the Vite dev server and the
-queue worker together. On Windows, MySQL must be running (`Get-Service MySQL84`).
+That starts the PHP dev server (http://localhost:8000), the Vite dev server and any
+other dev processes the starter kit wires up. If reading stays on "Reading" forever,
+start the queue worker yourself in a second terminal:
+
+```bash
+php artisan queue:work
+```
+
+On Windows, MySQL must be running (`Get-Service MySQL84`).
 
 ## What works now
 
@@ -61,7 +68,13 @@ Sign in, open **My sites**, and add a business: name and city are required; a we
 up to 10 links, notes and up to 5 files (PDF, text, CSV, Word, images; 10 MB each) are
 optional. Each input becomes a `sources` row, so every later fact can point at where it
 came from. Uploaded files stay on the private disk and are served only to their owner.
-Nothing is generated yet — reading the sources is Phase 3.
+
+Then press **Read my sources**. In the background the app reads text and CSV files,
+PDFs (pure PHP), Word documents and photos, fetches each link through an SSRF guard,
+searches the web with Gemini's Google Search tool, and pulls business facts out of every
+source into the `facts` table. The page polls while this runs and shows each source as
+reading, read, blocked or failed, with a plain reason. Login walls and robot blocks are
+recorded as blocked, never bypassed. Nothing is generated or published yet.
 
 ## Where things live
 
@@ -82,7 +95,7 @@ docs/              phase-by-phase notes (added as phases land)
 - [x] Phase 0 — environment audit
 - [x] Phase 1 — scaffold, MySQL, docs, first commit
 - [x] Phase 2 — data model + intake UI
-- [ ] Phase 3 — source readers
+- [x] Phase 3 — source readers + web search + fact extraction
 - [ ] Phase 4 — fact resolution
 - [ ] Phase 5 — AI generation + fact guard
 - [ ] Phase 6 — editor + regenerate one section

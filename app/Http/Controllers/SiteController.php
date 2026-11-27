@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\FetchStatus;
 use App\Enums\SiteStatus;
 use App\Enums\SourceType;
 use App\Http\Requests\StoreSiteRequest;
@@ -126,6 +127,11 @@ class SiteController extends Controller
                 'status' => $site->status,
                 'created_at' => $site->created_at?->toIso8601String(),
             ],
+            'reading' => $site->sources->contains(
+                fn (Source $source): bool => $source->fetch_status === FetchStatus::Pending,
+            ),
+            'facts_count' => $site->facts()->count(),
+            'ai_configured' => filled(config('services.gemini.key')),
             'sources' => $site->sources->map(fn (Source $source): array => [
                 'id' => $source->id,
                 'type' => $source->type,
