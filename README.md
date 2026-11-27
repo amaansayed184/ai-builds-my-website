@@ -13,15 +13,15 @@ anything unconfirmed is never published. See [knowledge.md](knowledge.md).
 
 ## Stack
 
-| Piece | Choice |
-|---|---|
-| Framework | Laravel 13 (13.44.1) |
-| PHP | 8.5.13 |
-| Database | MySQL 8.4.9 (Windows service `MySQL84`) |
-| Builder UI | Inertia 3 + React 19 + TypeScript, Tailwind 4, shadcn/ui (official Laravel React starter kit) |
-| Public sites | Server-rendered Blade, served at `/s/{slug}`, light GSAP via CDN |
-| AI | Google Gemini, behind one `AiClient` class, structured JSON output |
-| Queue | Database queue (`QUEUE_CONNECTION=database`), UI polls for progress |
+| Piece        | Choice                                                                                        |
+| ------------ | --------------------------------------------------------------------------------------------- |
+| Framework    | Laravel 13 (13.44.1)                                                                          |
+| PHP          | 8.5.13                                                                                        |
+| Database     | MySQL 8.4.9 (Windows service `MySQL84`)                                                       |
+| Builder UI   | Inertia 3 + React 19 + TypeScript, Tailwind 4, shadcn/ui (official Laravel React starter kit) |
+| Public sites | Server-rendered Blade, served at `/s/{slug}`, light GSAP via CDN                              |
+| AI           | Google Gemini, behind one `AiClient` class, structured JSON output                            |
+| Queue        | Database queue (`QUEUE_CONNECTION=database`), UI polls for progress                           |
 
 ## Requirements
 
@@ -55,6 +55,14 @@ composer run dev
 That starts the PHP dev server (http://localhost:8000), the Vite dev server and the
 queue worker together. On Windows, MySQL must be running (`Get-Service MySQL84`).
 
+## What works now
+
+Sign in, open **My sites**, and add a business: name and city are required; a website,
+up to 10 links, notes and up to 5 files (PDF, text, CSV, Word, images; 10 MB each) are
+optional. Each input becomes a `sources` row, so every later fact can point at where it
+came from. Uploaded files stay on the private disk and are served only to their owner.
+Nothing is generated yet — reading the sources is Phase 3.
+
 ## Where things live
 
 ```
@@ -73,7 +81,7 @@ docs/              phase-by-phase notes (added as phases land)
 
 - [x] Phase 0 — environment audit
 - [x] Phase 1 — scaffold, MySQL, docs, first commit
-- [ ] Phase 2 — data model + intake UI
+- [x] Phase 2 — data model + intake UI
 - [ ] Phase 3 — source readers
 - [ ] Phase 4 — fact resolution
 - [ ] Phase 5 — AI generation + fact guard
