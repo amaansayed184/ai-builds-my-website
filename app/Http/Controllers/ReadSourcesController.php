@@ -8,10 +8,13 @@ use App\Jobs\ExtractFactsJob;
 use App\Jobs\ReadSourcesJob;
 use App\Jobs\ResearchSiteJob;
 use App\Models\Site;
+use App\Services\Sources\ReadProgress;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
+use Throwable;
 
 /**
  * Starts the reading pipeline for one site: sources, then web search, then
@@ -19,7 +22,7 @@ use Inertia\Inertia;
  */
 class ReadSourcesController extends Controller
 {
-    public function __invoke(Site $site): RedirectResponse
+    public function __invoke(Site $site, ReadProgress $progress): RedirectResponse
     {
         Gate::authorize('view', $site);
 
@@ -50,11 +53,31 @@ class ReadSourcesController extends Controller
                 'fail_reason' => null,
             ]);
 
-        Bus::chain([
-            new ReadSourcesJob($site),
-            new ResearchSiteJob($site),
-            new ExtractFactsJob($site),
-        ])->dispatch();
+        try {
+            Bus::chain([
+                new ReadSourcesJob($site),
+                new ResearchSiteJob($site),
+                new ExtractFactsJob($site),
+            ])->dispatch();
+        } catch (Throwable $e) {
+            // The queue itself is down: do not leave the page polling forever.
+            Log::error('Could not queue the reading pipeline', [
+                'site_id' => $site->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            $progress->failUnfinished(
+                $site,
+                'We could not start reading. Check that the queue worker is running and try again.',
+            );
+
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => __('We could not start reading. Check that the queue worker is running and try again.'),
+            ]);
+
+            return back();
+        }
 
         Inertia::flash('toast', [
             'type' => 'success',

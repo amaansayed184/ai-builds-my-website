@@ -6,6 +6,7 @@ use App\Enums\FactStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -18,12 +19,13 @@ use Illuminate\Support\Carbon;
  * @property int|null $source_id
  * @property string $field
  * @property string $value
+ * @property string|null $normalized
  * @property FactStatus $status
  * @property string|null $note
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['field', 'value', 'status', 'note', 'source_id', 'candidate_id'])]
+#[Fillable(['field', 'value', 'normalized', 'status', 'note', 'source_id', 'candidate_id'])]
 class Fact extends Model
 {
     /**
@@ -58,5 +60,15 @@ class Fact extends Model
     public function candidate(): BelongsTo
     {
         return $this->belongsTo(Candidate::class);
+    }
+
+    /**
+     * Every source that states this same fact.
+     *
+     * @return BelongsToMany<Source, $this>
+     */
+    public function sources(): BelongsToMany
+    {
+        return $this->belongsToMany(Source::class)->withTimestamps();
     }
 }

@@ -33,6 +33,11 @@ return [
         'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
     ],
 
+    'facts' => [
+        // Country used to read local phone numbers like "079 123 4567".
+        'default_region' => env('FACTS_DEFAULT_REGION', 'JO'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

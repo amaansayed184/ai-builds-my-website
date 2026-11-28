@@ -8,6 +8,8 @@ use App\Exceptions\AiUnavailable;
 use App\Models\Site;
 use App\Models\Source;
 use App\Services\Ai\FactExtractor;
+use App\Services\Facts\FactResolver;
+use App\Services\Sources\ReadProgress;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -29,7 +31,7 @@ class ExtractFactsJob implements ShouldQueue
 
     public function __construct(public Site $site) {}
 
-    public function handle(FactExtractor $extractor): void
+    public function handle(FactExtractor $extractor, FactResolver $resolver): void
     {
         if (! $extractor->isConfigured()) {
             return;
@@ -58,6 +60,19 @@ class ExtractFactsJob implements ShouldQueue
                     $this->noteProblem('We could not pull facts out of your sources. Try reading them again.');
                 }
             });
+
+        // Merge duplicates and surface conflicts before the review screen opens.
+        $resolver->resolve($this->site);
+    }
+
+    public function failed(?Throwable $e): void
+    {
+        Log::error('Fact extraction job failed', [
+            'site_id' => $this->site->id,
+            'error' => $e?->getMessage(),
+        ]);
+
+        app(ReadProgress::class)->failUnfinished($this->site);
     }
 
     private function noteProblem(string $reason): void

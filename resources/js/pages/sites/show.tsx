@@ -265,11 +265,18 @@ export default function ShowSite({
                                 </p>
                             )}
                             {!reading && factsCount > 0 && (
+                                <Button asChild variant="outline">
+                                    <Link href={`/sites/${site.id}/review`}>
+                                        Review what we found
+                                    </Link>
+                                </Button>
+                            )}
+                            {!reading && factsCount > 0 && (
                                 <p className="text-sm text-muted-foreground">
                                     {factsCount}{' '}
                                     {factsCount === 1 ? 'fact' : 'facts'} found
-                                    so far. Reviewing and confirming them comes
-                                    next.
+                                    so far. Nothing reaches your site until you
+                                    confirm it.
                                 </p>
                             )}
                         </div>

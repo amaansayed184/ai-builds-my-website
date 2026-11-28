@@ -12,6 +12,7 @@ use App\Models\Site;
 use App\Models\Source;
 use App\Models\User;
 use App\Services\Ai\FactExtractor;
+use App\Services\Facts\FactResolver;
 use App\Services\Research\WebSearchService;
 use App\Services\Sources\SourceReader;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -162,7 +163,7 @@ class SourceReadingTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_a_user_note_is_confirmed_while_a_link_fact_is_unverified(): void
+    public function test_a_user_note_confirms_the_same_fact_found_in_a_link(): void
     {
         config(['services.gemini.key' => 'test-key']);
 
@@ -192,18 +193,17 @@ class SourceReadingTest extends TestCase
             'fetch_status' => FetchStatus::Ok,
         ]);
 
-        (new ExtractFactsJob($site))->handle(app(FactExtractor::class));
+        (new ExtractFactsJob($site))->handle(app(FactExtractor::class), app(FactResolver::class));
 
-        $this->assertDatabaseHas('facts', [
-            'source_id' => $note->id,
-            'field' => 'phone',
-            'status' => FactStatus::Confirmed->value,
-        ]);
-        $this->assertDatabaseHas('facts', [
-            'source_id' => $link->id,
-            'field' => 'phone',
-            'status' => FactStatus::Unverified->value,
-        ]);
+        // Phase 4 merges the two rows: same number, two sources, and the
+        // owner's own note makes it confirmed.
+        $phone = $site->facts()->where('field', 'phone')->firstOrFail();
+
+        $this->assertSame(FactStatus::Confirmed, $phone->status);
+        $this->assertSame(
+            [$note->id, $link->id],
+            $phone->sources()->orderBy('sources.id')->pluck('sources.id')->all(),
+        );
         $this->assertDatabaseMissing('facts', ['field' => 'invented_field']);
     }
 

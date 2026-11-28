@@ -113,6 +113,51 @@ clean, validated JSON extraction step. Facts from a link, search or photo are
 Re-running the pipeline skips sources that already have facts, so the review screen in
 Phase 4 cannot be duplicated by accident.
 
+### A dead read job cannot leave sources on "Reading" (Phase 4)
+
+Sources are set to `pending` before the queued chain starts, so a job that never runs, or
+that the worker abandons (killed process, PHP fatal, timeout), used to leave them pending
+forever and the page polling forever. Three small guards fix that: `ReadSourcesJob::failed()`
+(and the same hook on the other two jobs) marks leftovers failed with a plain reason;
+`ReadProgress::failIfStalled()` runs when the page opens and fails anything that has been
+pending for ten quiet minutes, which also covers "the worker was never started"; and a
+failure to dispatch the chain is caught in the controller. Ten minutes is generous against
+the real worst case (a PDF read plus a 90 s AI call) and the recovery is visible, not
+silent: the source card says "Reading stopped before it finished… Try again."
+
+### One comparison key per fact, not a second copy (Phase 4)
+
+`facts.normalized` stores a comparison key built by `FactNormalizer`: E.164 for phones
+(via `giggsey/libphonenumber-for-php`), lowercased address for emails, scheme-stripped
+links, the year alone for `year_founded`, and lowercased words/numbers for names,
+addresses and hours. Comparing raw strings would flag `+962 79 123 4567` and `079 123 4567`
+as a conflict. The owner still sees the original value exactly as their source wrote it; the
+key exists only to decide "same" or "different". Local numbers are read as Jordanian by
+default (`FACTS_DEFAULT_REGION=JO`), because the intake examples and the assignment are
+local; change the env value for another country.
+
+### Merge what agrees, conflict what does not (Phase 4)
+
+Facts that share a field and a comparison key become one row and their sources move into
+the `fact_source` pivot, so one fact can show "Website + your notes". When any merged row
+was confirmed by the owner, the survivor is confirmed — the owner's word wins. Fields that
+can only hold one value (`business_name`, `phone`, `email`, `address`, `city`, `hours`,
+`year_founded`) with two or more different keys become `conflict` on every row, and a
+`questions` row records the open question; the site status becomes `needs_input`.
+`service`, `price`, `about`, `award`, `person`, `social` and `other` may legitimately have
+several values, so they are never conflicts. Confirming one value rejects its siblings and
+answers the question; typing your own value creates a confirmed fact and rejects the rest.
+
+### The gate before generation (Phase 4)
+
+"Looks right — build my site" is disabled while any fact is in conflict or any important
+fact (`FactFields::REQUIRED`) is still `unverified`. That is knowledge.md rule 2 made
+mechanical: the AI may never build from a value the owner has not confirmed. **Confirm
+everything not checked** exists because a website fact the owner already knows is true
+should not take ten clicks; conflicts are never bulk-confirmed. Missing values are shown
+as empty cards with an input instead of blocking, since an owner may legitimately have no
+email address.
+
 ### Where AI failures are shown (Phase 3)
 
 The search step owns one `search` source named "Web research". If the key is missing or
@@ -133,7 +178,6 @@ an empty page and no explanation.
 
 ## What's next
 
-- Phase 4: normalisation, dedup, conflicts, disambiguation, review screen, gate.
 - Phase 5: generation with strict JSON schema + fact guard.
 - Phase 6: section editor and single-section regeneration.
 - Phase 7: publish + Blade renderer at `/s/{slug}`.

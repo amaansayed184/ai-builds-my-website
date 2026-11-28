@@ -8,6 +8,7 @@ use App\Enums\SourceType;
 use App\Http\Requests\StoreSiteRequest;
 use App\Models\Site;
 use App\Models\Source;
+use App\Services\Sources\ReadProgress;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -113,9 +114,12 @@ class SiteController extends Controller
     /**
      * What we captured for one site, with the sources listed.
      */
-    public function show(Site $site): Response
+    public function show(Site $site, ReadProgress $progress): Response
     {
         Gate::authorize('view', $site);
+
+        // A read whose job died would stay "Reading" forever; clear it here.
+        $progress->failIfStalled($site);
 
         $site->load(['sources' => fn ($query) => $query->orderBy('id')]);
 

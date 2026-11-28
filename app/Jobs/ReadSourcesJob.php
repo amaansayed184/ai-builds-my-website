@@ -6,6 +6,7 @@ use App\Enums\FetchStatus;
 use App\Enums\SourceType;
 use App\Models\Site;
 use App\Models\Source;
+use App\Services\Sources\ReadProgress;
 use App\Services\Sources\ReadResult;
 use App\Services\Sources\SourceReader;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -17,7 +18,9 @@ use Throwable;
  * Reads every uploaded file, link and owner note for one site.
  *
  * One bad source never stops the others: each result is recorded on its own
- * row, and blocked sources get a plain reason instead of retries.
+ * row, and blocked sources get a plain reason instead of retries. If the job
+ * itself dies, `failed()` and ReadProgress make sure nothing stays on
+ * "Reading" forever.
  */
 class ReadSourcesJob implements ShouldQueue
 {
@@ -67,5 +70,21 @@ class ReadSourcesJob implements ShouldQueue
                     'fetched_at' => now(),
                 ]);
             });
+
+        // Safety net: a source added while we were working is not left pending.
+        app(ReadProgress::class)->failUnfinished($this->site);
+    }
+
+    /**
+     * The queue gave up on this job (worker killed, timeout, fatal error).
+     */
+    public function failed(?Throwable $e): void
+    {
+        Log::error('Source reading job failed', [
+            'site_id' => $this->site->id,
+            'error' => $e?->getMessage(),
+        ]);
+
+        app(ReadProgress::class)->failUnfinished($this->site);
     }
 }

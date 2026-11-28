@@ -53,8 +53,8 @@ composer run dev
 ```
 
 That starts the PHP dev server (http://localhost:8000), the Vite dev server and any
-other dev processes the starter kit wires up. If reading stays on "Reading" forever,
-start the queue worker yourself in a second terminal:
+other dev processes the starter kit wires up. Reading needs the queue worker; if it is
+not running, start it yourself in a second terminal:
 
 ```bash
 php artisan queue:work
@@ -74,7 +74,21 @@ PDFs (pure PHP), Word documents and photos, fetches each link through an SSRF gu
 searches the web with Gemini's Google Search tool, and pulls business facts out of every
 source into the `facts` table. The page polls while this runs and shows each source as
 reading, read, blocked or failed, with a plain reason. Login walls and robot blocks are
-recorded as blocked, never bypassed. Nothing is generated or published yet.
+recorded as blocked, never bypassed.
+
+If the queue worker dies mid-read, sources no longer sit on "Reading" forever: the
+failed job (or, if nothing ever ran, the page after ten quiet minutes) marks them
+failed with a plain reason, and **Read again** restarts the pipeline.
+
+Then press **Review what we found**. Every fact is shown with the source it came from.
+The same value written two ways is one fact: `+962 79 123 4567` and `079 123 4567` are
+merged and both sources are kept. Two genuinely different values for a single-valued
+field (phone, email, address, city, hours, year founded) become a **conflict**: both
+are shown side by side with a question, the site turns _Needs your input_ and nothing is
+picked for you. You confirm or reject each fact, pick one side of a conflict, or type
+the right value yourself (which counts as confirmed). Facts found online must be
+confirmed before **Looks right — build my site** is enabled. Nothing is generated or
+published yet.
 
 ## Where things live
 
@@ -96,7 +110,7 @@ docs/              phase-by-phase notes (added as phases land)
 - [x] Phase 1 — scaffold, MySQL, docs, first commit
 - [x] Phase 2 — data model + intake UI
 - [x] Phase 3 — source readers + web search + fact extraction
-- [ ] Phase 4 — fact resolution
+- [x] Phase 4 — normalisation, conflicts, review screen, gate
 - [ ] Phase 5 — AI generation + fact guard
 - [ ] Phase 6 — editor + regenerate one section
 - [ ] Phase 7 — publish + public renderer

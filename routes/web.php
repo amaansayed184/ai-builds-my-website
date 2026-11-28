@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\FactController;
+use App\Http\Controllers\FactReviewController;
 use App\Http\Controllers\ReadSourcesController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SourceController;
@@ -14,6 +16,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('sites', [SiteController::class, 'store'])->name('sites.store');
     Route::get('sites/{site}', [SiteController::class, 'show'])->name('sites.show');
     Route::post('sites/{site}/read', ReadSourcesController::class)->name('sites.read');
+
+    Route::get('sites/{site}/review', [FactReviewController::class, 'index'])->name('sites.review');
+    Route::post('sites/{site}/review/complete', [FactReviewController::class, 'complete'])
+        ->name('sites.review.complete');
+    Route::post('sites/{site}/facts/confirm-all', [FactController::class, 'confirmAll'])
+        ->name('sites.facts.confirm-all');
+    Route::post('sites/{site}/facts', [FactController::class, 'store'])->name('sites.facts.store');
+    Route::patch('sites/{site}/facts/{fact}', [FactController::class, 'update'])
+        ->scopeBindings()
+        ->name('sites.facts.update');
 
     Route::get('sites/{site}/sources/{source}/file', SourceController::class)
         ->scopeBindings()
