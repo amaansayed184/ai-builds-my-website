@@ -97,7 +97,14 @@ straight from the facts. Before anything is saved, a **fact guard** reads the co
 sentence by sentence and deletes any sentence containing a phone number, email, address,
 price, date or boast ("best", "award-winning") that no confirmed fact supports, noting
 each removal on the section. Building twice replaces the sections and keeps a version of
-each. Public pages are Phase 7.
+each.
+
+Every section on the site page has an **Edit** link. There you can rewrite the text
+yourself — each save is stored as a new version — or press **Write a new version** to have
+the AI rewrite just that section: it receives your confirmed facts plus the current copy
+as context, its answer goes through the same fact guard, and every other section stays
+exactly as it was. Contact details are shown read-only there, because they are copied
+from facts rather than written. Public pages are Phase 7.
 
 ## Where things live
 
@@ -121,7 +128,7 @@ docs/              phase-by-phase notes (added as phases land)
 - [x] Phase 3 — source readers + web search + fact extraction
 - [x] Phase 4 — normalisation, conflicts, review screen, gate
 - [x] Phase 5 — AI generation + strict JSON + fact guard
-- [ ] Phase 6 — editor + regenerate one section
+- [x] Phase 6 — section editor + single-section regeneration
 - [ ] Phase 7 — publish + public renderer
 - [ ] Phase 8 — UI polish
 - [ ] Phase 9 — README, DECISIONS, tests, deploy notes

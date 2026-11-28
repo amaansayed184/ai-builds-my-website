@@ -79,3 +79,26 @@ export type GeneratedSection = {
     notes_count: number;
     preview: string;
 };
+
+export type SectionDetail = {
+    id: number;
+    key: string;
+    title: string;
+    status: SectionStatus;
+    version: number;
+};
+
+export type SectionField = {
+    path: string;
+    label: string;
+    value: string;
+    multiline: boolean;
+    max: number;
+    required: boolean;
+};
+
+export type SectionGuardNote = {
+    field: string;
+    text: string;
+    reason: string;
+};

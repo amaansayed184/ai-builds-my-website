@@ -208,6 +208,40 @@ settings immediately; Fortify's verification routes and the `MustVerifyEmail` in
 stay, so the profile page can still verify with an inbox. Verification is a nice-to-have
 here, and the assignment has to be gradable without one.
 
+### Every section write goes through one store (Phase 6)
+
+`SectionStore` is the only code that writes `sections`: the first build, a manual edit and
+a single-section rewrite all go through `save()`, which upserts by key and appends a
+`section_versions` row. That is what makes the version table trustworthy — there is no
+path that changes content without recording it. `replace()` wraps the same call for a
+full build and deletes keys that are no longer produced.
+
+### Regeneration is one section, one prompt (Phase 6)
+
+`SectionRegenerator` sends the confirmed facts plus the section's current copy, so the
+model writes an alternative rather than the same words again, and asks for that section's
+object only (the schema comes from `SectionBlueprint`, the same source the full build
+uses). The answer goes through `SectionWriter`, so the fact guard, the length caps and
+the "contact details come from facts" rule cannot drift between a full build and a
+rewrite. It runs as a queued job like a build: `generating` while it works, `generated`
+when it finishes, and on failure `GenerationProgress` returns the site to `generated`
+(sections still exist) with a plain reason rather than "ready".
+
+### Manual edits are not fact-guarded (Phase 6)
+
+The guard exists to check AI output (knowledge.md rule 7). Text the owner types is
+confirmed by definition, so saving it does not run the guard — but saving also clears the
+old guard notes on that section, since they described text that no longer exists. Contact
+details are not editable in the editor at all: they are copied from confirmed facts, and
+the editor links to the review screen to change them.
+
+### Editing does not unbuild a site (Phase 6)
+
+Saving an edit leaves the site `generated`; only the section's own status changes (a
+rewrite with removed sentences becomes "check this text"). Regeneration briefly marks the
+site `generating` so the page can poll and a second click cannot queue a duplicate, then
+returns it to `generated`.
+
 ### Where AI failures are shown (Phase 3)
 
 The search step owns one `search` source named "Web research". If the key is missing or
@@ -228,7 +262,6 @@ an empty page and no explanation.
 
 ## What's next
 
-- Phase 6: section editor and single-section regeneration.
 - Phase 7: publish + Blade renderer at `/s/{slug}`.
 - Phase 8: UI polish with React Bits components and GSAP scroll reveals.
 - Phase 9: docs, tests, deploy notes.

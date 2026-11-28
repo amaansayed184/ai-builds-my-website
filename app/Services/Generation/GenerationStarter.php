@@ -5,6 +5,8 @@ namespace App\Services\Generation;
 use App\Enums\FactStatus;
 use App\Enums\SiteStatus;
 use App\Jobs\GenerateSiteJob;
+use App\Jobs\RegenerateSectionJob;
+use App\Models\Section;
 use App\Models\Site;
 use App\Services\Facts\FactReview;
 use Illuminate\Support\Facades\Log;
@@ -29,6 +31,33 @@ class GenerationStarter
      * @return string|null a plain reason it could not start, or null when queued
      */
     public function start(Site $site): ?string
+    {
+        $problem = $this->canWrite($site);
+
+        if ($problem !== null) {
+            return $problem;
+        }
+
+        return $this->queue($site, new GenerateSiteJob($site));
+    }
+
+    /**
+     * Rewrite one section without touching the rest of the site.
+     *
+     * @return string|null a plain reason it could not start, or null when queued
+     */
+    public function startSection(Site $site, Section $section): ?string
+    {
+        $problem = $this->canWrite($site);
+
+        if ($problem !== null) {
+            return $problem;
+        }
+
+        return $this->queue($site, new RegenerateSectionJob($site, $section));
+    }
+
+    private function canWrite(Site $site): ?string
     {
         // A build whose worker died is not "in progress"; clear it and retry.
         $this->progress->failIfStalled($site);
@@ -55,13 +84,18 @@ class GenerationStarter
             return 'Confirm at least one fact before we write your site.';
         }
 
+        return null;
+    }
+
+    private function queue(Site $site, GenerateSiteJob|RegenerateSectionJob $job): ?string
+    {
         $site->update([
             'status' => SiteStatus::Generating,
             'generation_error' => null,
         ]);
 
         try {
-            GenerateSiteJob::dispatch($site);
+            dispatch($job);
         } catch (Throwable $e) {
             // The queue itself is down: do not leave the page waiting forever.
             Log::error('Could not queue site generation', [

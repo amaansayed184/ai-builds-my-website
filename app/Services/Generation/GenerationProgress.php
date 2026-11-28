@@ -36,12 +36,34 @@ class GenerationProgress
             return false;
         }
 
+        // A site that already has pages stays "built"; the old sections are
+        // still there. A site without pages goes back to "ready".
+        $fallback = $site->sections()->exists() ? SiteStatus::Generated : SiteStatus::Ready;
+
         $site->update([
-            'status' => SiteStatus::Ready,
+            'status' => $fallback,
             'generation_error' => $reason ?? self::STOPPED_REASON,
         ]);
 
         return true;
+    }
+
+    /**
+     * A writing job finished normally.
+     */
+    public function finish(Site $site): void
+    {
+        $site->refresh();
+
+        if ($site->status !== SiteStatus::Generating) {
+            return;
+        }
+
+        $site->update([
+            'status' => SiteStatus::Generated,
+            'generation_error' => null,
+            'generated_at' => now(),
+        ]);
     }
 
     /**

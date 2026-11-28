@@ -202,6 +202,18 @@ export default function ShowSite({
                                                     ? 'Check this text'
                                                     : 'Draft'}
                                             </Badge>
+                                            <Button
+                                                asChild
+                                                size="sm"
+                                                variant="ghost"
+                                                className="ml-auto"
+                                            >
+                                                <Link
+                                                    href={`/sites/${site.id}/sections/${section.id}`}
+                                                >
+                                                    Edit
+                                                </Link>
+                                            </Button>
                                         </div>
                                         {section.preview && (
                                             <p className="mt-1 text-sm text-muted-foreground">
