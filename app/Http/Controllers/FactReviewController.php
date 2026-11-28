@@ -12,6 +12,7 @@ use App\Models\Source;
 use App\Services\Facts\FactFields;
 use App\Services\Facts\FactResolver;
 use App\Services\Facts\FactReview;
+use App\Services\Generation\GenerationStarter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -83,7 +84,7 @@ class FactReviewController extends Controller
     /**
      * The owner says the review is done. Only then may a site be generated.
      */
-    public function complete(Site $site, FactReview $review): RedirectResponse
+    public function complete(Site $site, FactReview $review, GenerationStarter $starter): RedirectResponse
     {
         Gate::authorize('view', $site);
 
@@ -100,10 +101,11 @@ class FactReviewController extends Controller
 
         $site->update(['status' => SiteStatus::Ready]);
 
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'message' => __('Confirmed. Your site can now be written from these facts.'),
-        ]);
+        $problem = $starter->start($site);
+
+        Inertia::flash('toast', $problem === null
+            ? ['type' => 'success', 'message' => __('Confirmed. We are writing your site from these facts now.')]
+            : ['type' => 'error', 'message' => $problem]);
 
         return to_route('sites.show', $site);
     }

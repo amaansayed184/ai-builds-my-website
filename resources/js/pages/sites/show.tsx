@@ -20,7 +20,12 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { dashboard } from '@/routes';
-import type { SiteDetail, SiteSource, SiteSourceType } from '@/types';
+import type {
+    GeneratedSection,
+    SiteDetail,
+    SiteSource,
+    SiteSourceType,
+} from '@/types';
 
 const sourceIcons: Record<SiteSourceType, LucideIcon> = {
     file: FileText,
@@ -67,28 +72,46 @@ function sourceDetails(source: SiteSource): string {
 export default function ShowSite({
     site,
     sources,
+    sections,
     reading,
+    building,
+    generation_error: generationError,
     facts_count: factsCount,
     ai_configured: aiConfigured,
 }: {
     site: SiteDetail;
     sources: SiteSource[];
+    sections: GeneratedSection[];
     reading: boolean;
+    building: boolean;
+    generation_error: string | null;
     facts_count: number;
     ai_configured: boolean;
 }) {
-    // While the queue works, ask the server for fresh source rows.
+    const busy = reading || building;
+
+    // While the queue works, ask the server for fresh rows.
     useEffect(() => {
-        if (!reading) {
+        if (!busy) {
             return;
         }
 
         const interval = setInterval(() => {
-            router.reload({ only: ['sources', 'reading', 'facts_count'] });
+            router.reload({
+                only: [
+                    'site',
+                    'sources',
+                    'sections',
+                    'reading',
+                    'building',
+                    'generation_error',
+                    'facts_count',
+                ],
+            });
         }, 2000);
 
         return () => clearInterval(interval);
-    }, [reading]);
+    }, [busy]);
 
     const readableSources = sources.filter(
         (source) => source.type !== 'search',
@@ -130,6 +153,109 @@ export default function ShowSite({
                             : ''}
                     </p>
                 </div>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Your site</CardTitle>
+                        <CardDescription>
+                            The words are written from the facts you confirmed.
+                            Contact details are copied from those facts, never
+                            written by the AI.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        {generationError && (
+                            <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+                                {generationError}
+                            </p>
+                        )}
+
+                        {building && (
+                            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                                <Loader2 className="size-4 animate-spin" />
+                                Writing your site…
+                            </p>
+                        )}
+
+                        {sections.length === 0 ? (
+                            <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                                No pages yet. Review and confirm your facts,
+                                then we write the site.
+                            </p>
+                        ) : (
+                            <ul className="space-y-2">
+                                {sections.map((section) => (
+                                    <li
+                                        key={section.id}
+                                        className="rounded-lg border p-3"
+                                    >
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <span className="text-sm font-medium">
+                                                {section.title}
+                                            </span>
+                                            <Badge
+                                                variant="outline"
+                                                className="text-xs"
+                                            >
+                                                {section.status ===
+                                                'needs_attention'
+                                                    ? 'Check this text'
+                                                    : 'Draft'}
+                                            </Badge>
+                                        </div>
+                                        {section.preview && (
+                                            <p className="mt-1 text-sm text-muted-foreground">
+                                                {section.preview}
+                                            </p>
+                                        )}
+                                        {section.notes_count > 0 && (
+                                            <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
+                                                {section.notes_count}{' '}
+                                                {section.notes_count === 1
+                                                    ? 'sentence was'
+                                                    : 'sentences were'}{' '}
+                                                removed because the facts do not
+                                                support them.
+                                            </p>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+
+                        <div className="flex flex-wrap items-center gap-3">
+                            {site.status === 'ready' && (
+                                <Button
+                                    onClick={() =>
+                                        router.post(
+                                            `/sites/${site.id}/generate`,
+                                            {},
+                                            { preserveScroll: true },
+                                        )
+                                    }
+                                    disabled={building || !aiConfigured}
+                                >
+                                    {sections.length > 0
+                                        ? 'Build again'
+                                        : 'Build my site'}
+                                </Button>
+                            )}
+                            {sections.length > 0 && !building && (
+                                <Button asChild variant="outline">
+                                    <Link href={`/sites/${site.id}/review`}>
+                                        Back to the facts
+                                    </Link>
+                                </Button>
+                            )}
+                            {!aiConfigured && (
+                                <p className="text-xs text-amber-700 dark:text-amber-400">
+                                    Writing a site needs a GEMINI_API_KEY in
+                                    .env.
+                                </p>
+                            )}
+                        </div>
+                    </CardContent>
+                </Card>
 
                 <Card>
                     <CardHeader>

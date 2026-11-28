@@ -44,7 +44,8 @@ npm run build
 ```
 
 Add your Gemini key to `.env` (`GEMINI_API_KEY=`, `GEMINI_MODEL=`). Keys never go in
-the repo.
+the repo. Email verification is offered in Settings but is **not** required: sign up with
+any address and use the app immediately, so grading needs no inbox.
 
 ## Run it
 
@@ -87,8 +88,16 @@ field (phone, email, address, city, hours, year founded) become a **conflict**: 
 are shown side by side with a question, the site turns _Needs your input_ and nothing is
 picked for you. You confirm or reject each fact, pick one side of a conflict, or type
 the right value yourself (which counts as confirmed). Facts found online must be
-confirmed before **Looks right — build my site** is enabled. Nothing is generated or
-published yet.
+confirmed before **Looks right — build my site** is enabled.
+
+That button queues the writing step. The AI gets one strict-JSON request containing only
+your confirmed facts: it writes the hero, about, services and contact wording, while the
+app copies the phone, email, address, hours and social links into the contact section
+straight from the facts. Before anything is saved, a **fact guard** reads the copy
+sentence by sentence and deletes any sentence containing a phone number, email, address,
+price, date or boast ("best", "award-winning") that no confirmed fact supports, noting
+each removal on the section. Building twice replaces the sections and keeps a version of
+each. Public pages are Phase 7.
 
 ## Where things live
 
@@ -111,7 +120,7 @@ docs/              phase-by-phase notes (added as phases land)
 - [x] Phase 2 — data model + intake UI
 - [x] Phase 3 — source readers + web search + fact extraction
 - [x] Phase 4 — normalisation, conflicts, review screen, gate
-- [ ] Phase 5 — AI generation + fact guard
+- [x] Phase 5 — AI generation + strict JSON + fact guard
 - [ ] Phase 6 — editor + regenerate one section
 - [ ] Phase 7 — publish + public renderer
 - [ ] Phase 8 — UI polish

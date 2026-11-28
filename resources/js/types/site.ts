@@ -1,4 +1,10 @@
-export type SiteStatus = 'draft' | 'needs_input' | 'ready' | 'published';
+export type SiteStatus =
+    | 'draft'
+    | 'needs_input'
+    | 'ready'
+    | 'generating'
+    | 'generated'
+    | 'published';
 
 export type Site = {
     id: number;
@@ -61,4 +67,15 @@ export type ReviewSummary = {
     unverified: number;
     conflict: number;
     rejected: number;
+};
+
+export type SectionStatus = 'draft' | 'needs_attention';
+
+export type GeneratedSection = {
+    id: number;
+    key: string;
+    title: string;
+    status: SectionStatus;
+    notes_count: number;
+    preview: string;
 };

@@ -6,6 +6,7 @@ use App\Enums\FetchStatus;
 use App\Enums\SiteStatus;
 use App\Enums\SourceType;
 use App\Http\Requests\StoreSiteRequest;
+use App\Models\Section;
 use App\Models\Site;
 use App\Models\Source;
 use App\Services\Sources\ReadProgress;
@@ -13,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -121,7 +123,10 @@ class SiteController extends Controller
         // A read whose job died would stay "Reading" forever; clear it here.
         $progress->failIfStalled($site);
 
-        $site->load(['sources' => fn ($query) => $query->orderBy('id')]);
+        $site->load([
+            'sources' => fn ($query) => $query->orderBy('id'),
+            'sections' => fn ($query) => $query->orderBy('position'),
+        ]);
 
         return Inertia::render('sites/show', [
             'site' => [
@@ -136,6 +141,16 @@ class SiteController extends Controller
             ),
             'facts_count' => $site->facts()->count(),
             'ai_configured' => filled(config('services.gemini.key')),
+            'building' => $site->status === SiteStatus::Generating,
+            'generation_error' => $site->generation_error,
+            'sections' => $site->sections->map(fn (Section $section): array => [
+                'id' => $section->id,
+                'key' => $section->key,
+                'title' => $section->title,
+                'status' => $section->status,
+                'notes_count' => count($section->guard_notes ?? []),
+                'preview' => $this->sectionPreview($section),
+            ])->values(),
             'sources' => $site->sources->map(fn (Source $source): array => [
                 'id' => $source->id,
                 'type' => $source->type,
@@ -151,5 +166,23 @@ class SiteController extends Controller
                     : null,
             ]),
         ]);
+    }
+
+    /**
+     * One line that tells the owner what a section actually says.
+     */
+    private function sectionPreview(Section $section): string
+    {
+        $content = $section->content ?? [];
+        $details = is_array($content['details'] ?? null) ? $content['details'] : [];
+        $items = is_array($content['items'] ?? null) ? $content['items'] : [];
+
+        return match ($section->key) {
+            'hero' => (string) ($content['headline'] ?? ''),
+            'about' => Str::limit((string) ($content['body'] ?? ''), 110),
+            'services' => count($items).(count($items) === 1 ? ' service' : ' services'),
+            'contact' => (string) ($details['address'] ?? $details['phone'] ?? 'Contact details'),
+            default => '',
+        };
     }
 }

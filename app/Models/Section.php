@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\SectionStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,11 +18,12 @@ use Illuminate\Support\Carbon;
  * @property string $title
  * @property int $position
  * @property array<string, mixed>|null $content
- * @property string $status
+ * @property array<int, array{field: string, text: string, reason: string}>|null $guard_notes
+ * @property SectionStatus $status
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['key', 'title', 'position', 'content', 'status'])]
+#[Fillable(['key', 'title', 'position', 'content', 'guard_notes', 'status'])]
 class Section extends Model
 {
     /**
@@ -31,6 +33,8 @@ class Section extends Model
     {
         return [
             'content' => 'array',
+            'guard_notes' => 'array',
+            'status' => SectionStatus::class,
             'position' => 'integer',
         ];
     }

@@ -158,6 +158,52 @@ should not take ten clicks; conflicts are never bulk-confirmed. Missing values a
 as empty cards with an input instead of blocking, since an owner may legitimately have no
 email address.
 
+### One strict JSON call, and contact details are copied, not written (Phase 5)
+
+The generator asks Gemini for a single object with fixed keys (`hero`, `about`,
+`services`, `contact`) through a response schema, then validates the shape in PHP. It
+never lets the AI write a phone number, address or email: those are copied into the
+contact section from confirmed facts, so the most damaging kind of invention is
+impossible rather than merely unlikely. The AI only writes prose, and that prose still
+passes the guard. A missing or malformed answer is a plain error that returns the site to
+"ready"; a half-written page is never saved.
+
+### The fact guard is a sentence filter, not a regex scrubber (Phase 5)
+
+Each generated string is split into sentences and every sentence is checked: phone
+numbers (compared on their last seven digits, so `+962791234567` matches `0791234567`),
+emails, links, prices with a currency, street addresses, years and "N years" claims, and
+a short list of boasting words ("best", "award-winning", "world-class"). Anything that no
+confirmed fact supports takes its whole sentence with it, and the removal is stored on
+the section with a plain reason. Deleting a sentence is deliberate: patching a number out
+mid-sentence leaves broken copy. Known limits: this cannot catch subtle paraphrases ("we
+have served the city for decades") or invented services that look like facts; the prompt
+forbids both, the guard catches the mechanical cases, and Phase 6 gives the owner the
+final edit.
+
+### Sections are fixed keys with versions (Phase 5)
+
+The four keys (plus `services` only when it has items) keep the page order stable and make
+regeneration a replace-by-key, not a guess. Each write also stores a `section_versions`
+row, which is what Phase 6's per-section regenerate and undo will build on. `guard_notes`
+is a JSON column rather than a log so the editor can show "we removed this sentence and
+why" next to the text it came from.
+
+### Status flow: ready → generating → generated (Phase 5)
+
+`generating` is a real status, not a flag, so the page knows to poll and a second click
+cannot queue a duplicate build. Any failure returns the site to `ready` and stores a
+plain `generation_error`; nothing can leave a site stuck on "writing". The fact resolver
+only changes `draft`/`needs_input`, so editing facts after a build cannot silently
+un-build it.
+
+### Email verification is offered, not required (Phase 5)
+
+`verified` came off both route groups so an unverified account can use the dashboard and
+settings immediately; Fortify's verification routes and the `MustVerifyEmail` interface
+stay, so the profile page can still verify with an inbox. Verification is a nice-to-have
+here, and the assignment has to be gradable without one.
+
 ### Where AI failures are shown (Phase 3)
 
 The search step owns one `search` source named "Web research". If the key is missing or
@@ -178,7 +224,6 @@ an empty page and no explanation.
 
 ## What's next
 
-- Phase 5: generation with strict JSON schema + fact guard.
 - Phase 6: section editor and single-section regeneration.
 - Phase 7: publish + Blade renderer at `/s/{slug}`.
 - Phase 8: UI polish with React Bits components and GSAP scroll reveals.

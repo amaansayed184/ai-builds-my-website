@@ -195,7 +195,12 @@ class FactResolver
     {
         $site->refresh();
 
-        if (in_array($site->status, [SiteStatus::Ready, SiteStatus::Published], true)) {
+        if (in_array($site->status, [
+            SiteStatus::Ready,
+            SiteStatus::Generating,
+            SiteStatus::Generated,
+            SiteStatus::Published,
+        ], true)) {
             return;
         }
 

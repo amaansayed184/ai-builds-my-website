@@ -18,11 +18,13 @@ use Illuminate\Support\Carbon;
  * @property string $city
  * @property SiteStatus $status
  * @property string|null $slug
+ * @property string|null $generation_error
+ * @property Carbon|null $generated_at
  * @property Carbon|null $published_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'city', 'status', 'slug', 'published_at'])]
+#[Fillable(['name', 'city', 'status', 'slug', 'generation_error', 'generated_at', 'published_at'])]
 class Site extends Model
 {
     /** @use HasFactory<SiteFactory> */
@@ -35,6 +37,7 @@ class Site extends Model
     {
         return [
             'status' => SiteStatus::class,
+            'generated_at' => 'datetime',
             'published_at' => 'datetime',
         ];
     }
