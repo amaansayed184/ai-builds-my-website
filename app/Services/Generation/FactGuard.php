@@ -125,10 +125,10 @@ class FactGuard
             }
         }
 
-        if (preg_match(self::PRICE, $sentence) === 1) {
-            if (! $this->knownDigits($sentence, $lookups['prices'])) {
-                return 'a price that is not a confirmed fact';
-            }
+        $amounts = $this->amounts($sentence);
+
+        if ($amounts !== [] && ! $this->knownAmounts($amounts, $lookups['prices'])) {
+            return 'a price that is not a confirmed fact';
         }
 
         if (preg_match(self::STREET, $sentence, $street) === 1) {
@@ -172,7 +172,7 @@ class FactGuard
                 'phone' => $phones[] = (string) preg_replace('/\D+/', '', $this->normalizer->normalize('phone', $value)),
                 'email' => $emails[] = mb_strtolower($value),
                 'social' => $links[] = (string) preg_replace('#^https?://#i', '', mb_strtolower($value)),
-                'price' => $prices[] = (string) preg_replace('/\D+/', '', $value),
+                'price' => $prices = [...$prices, ...$this->amounts($value)],
                 'address' => $addresses[] = $this->normalizer->normalize('address', $value),
                 'year_founded' => $years[] = (string) preg_replace('/\D+/', '', $value),
                 default => null,
@@ -183,7 +183,7 @@ class FactGuard
             'phones' => array_values(array_filter($phones)),
             'emails' => array_values(array_filter($emails)),
             'links' => array_values(array_filter($links)),
-            'prices' => array_values(array_filter($prices)),
+            'prices' => array_values(array_unique($prices)),
             'addresses' => array_values(array_filter($addresses)),
             'years' => array_values(array_filter($years)),
             'claims' => $claimSource,
@@ -234,19 +234,75 @@ class FactGuard
     }
 
     /**
-     * @param  list<string>  $known
+     * Every price mentioned in the sentence, as plain amounts, so each one is
+     * checked on its own ("2 JD" does not license "12 JD").
+     *
+     * @return list<string>
      */
-    private function knownDigits(string $sentence, array $known): bool
+    private function amounts(string $text): array
     {
-        $digits = (string) preg_replace('/\D+/', '', $sentence);
+        preg_match_all(self::PRICE, $text, $matches);
+        $amounts = [];
 
-        foreach ($known as $value) {
-            if ($value !== '' && str_contains($digits, $value)) {
-                return true;
+        foreach ($matches[0] as $match) {
+            $amount = $this->amount((string) $match);
+
+            if ($amount !== '') {
+                $amounts[] = $amount;
             }
         }
 
-        return false;
+        return array_values(array_unique($amounts));
+    }
+
+    /**
+     * "12 JD" -> "12", "$5.50" -> "5.5", "1,200 JD" -> "1200".
+     */
+    private function amount(string $match): string
+    {
+        $raw = trim((string) preg_replace('/[^\d.,]/', '', $match));
+
+        if (preg_match('/\d/', $raw) !== 1) {
+            return '';
+        }
+
+        if (preg_match('/^\d{1,3}(,\d{3})+(\.\d+)?$/', $raw) === 1) {
+            $raw = str_replace(',', '', $raw);
+        } else {
+            $raw = str_replace(',', '.', $raw);
+        }
+
+        $number = (float) $raw;
+
+        if ($number <= 0) {
+            return '0';
+        }
+
+        return rtrim(rtrim(number_format($number, 2, '.', ''), '0'), '.');
+    }
+
+    /**
+     * @param  list<string>  $found
+     * @param  list<string>  $known
+     */
+    private function knownAmounts(array $found, array $known): bool
+    {
+        foreach ($found as $amount) {
+            $matched = false;
+
+            foreach ($known as $value) {
+                if (abs((float) $value - (float) $amount) < 0.005) {
+                    $matched = true;
+                    break;
+                }
+            }
+
+            if (! $matched) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

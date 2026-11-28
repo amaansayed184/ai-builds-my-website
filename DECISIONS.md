@@ -172,7 +172,9 @@ passes the guard. A missing or malformed answer is a plain error that returns th
 
 Each generated string is split into sentences and every sentence is checked: phone
 numbers (compared on their last seven digits, so `+962791234567` matches `0791234567`),
-emails, links, prices with a currency, street addresses, years and "N years" claims, and
+emails, links, prices with a currency (compared amount by amount, so one confirmed
+"2 JD" does not license a "12 JD" in the same sentence), street addresses, years and
+"N years" claims, and
 a short list of boasting words ("best", "award-winning", "world-class"). Anything that no
 confirmed fact supports takes its whole sentence with it, and the removal is stored on
 the section with a plain reason. Deleting a sentence is deliberate: patching a number out
@@ -192,10 +194,12 @@ why" next to the text it came from.
 ### Status flow: ready → generating → generated (Phase 5)
 
 `generating` is a real status, not a flag, so the page knows to poll and a second click
-cannot queue a duplicate build. Any failure returns the site to `ready` and stores a
-plain `generation_error`; nothing can leave a site stuck on "writing". The fact resolver
-only changes `draft`/`needs_input`, so editing facts after a build cannot silently
-un-build it.
+cannot queue a duplicate build. Failures return the site to `ready` with a plain
+`generation_error`: the job catches its own errors, `failed()` covers the queue giving
+up, a refused dispatch is caught in the starter, and a build whose worker never reports
+back is treated as dead after ten quiet minutes when the page is opened or Build is
+pressed again (the same pattern as the read pipeline). The fact resolver only changes
+`draft`/`needs_input`, so editing facts after a build cannot silently un-build it.
 
 ### Email verification is offered, not required (Phase 5)
 

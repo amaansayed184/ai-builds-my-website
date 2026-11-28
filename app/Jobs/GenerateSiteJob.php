@@ -2,9 +2,9 @@
 
 namespace App\Jobs;
 
-use App\Enums\SiteStatus;
 use App\Exceptions\AiUnavailable;
 use App\Models\Site;
+use App\Services\Generation\GenerationProgress;
 use App\Services\Generation\SiteGenerator;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -54,9 +54,6 @@ class GenerateSiteJob implements ShouldQueue
 
     private function giveUp(string $reason): void
     {
-        $this->site->update([
-            'status' => SiteStatus::Ready,
-            'generation_error' => $reason,
-        ]);
+        app(GenerationProgress::class)->fail($this->site, $reason);
     }
 }

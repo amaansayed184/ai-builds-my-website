@@ -149,6 +149,38 @@ class SiteGenerationTest extends TestCase
         $this->assertSame('', $guard->check('Roasting since 2009.', $facts)->text);
     }
 
+    public function test_each_price_in_a_sentence_must_match_a_confirmed_price_fact(): void
+    {
+        $site = $this->siteWithFacts();
+        $site->facts()->create([
+            'field' => 'price',
+            'value' => '2 JD',
+            'status' => FactStatus::Confirmed,
+        ]);
+
+        $facts = $site->facts()->where('status', FactStatus::Confirmed->value)->get();
+        $guard = app(FactGuard::class);
+
+        $this->assertSame('Espresso from 2 JD.', $guard->check('Espresso from 2 JD.', $facts)->text);
+        // 12 contains the digit 2, but that is not the confirmed price.
+        $this->assertSame('', $guard->check('Coffee from 12 JD a bag.', $facts)->text);
+
+        $site->facts()->create([
+            'field' => 'price',
+            'value' => 'Beans from 12 JD',
+            'status' => FactStatus::Confirmed,
+        ]);
+
+        $facts = $site->facts()->where('status', FactStatus::Confirmed->value)->get();
+
+        $this->assertSame(
+            'Espresso 2 JD, beans 12 JD.',
+            $guard->check('Espresso 2 JD, beans 12 JD.', $facts)->text,
+        );
+        // One confirmed price does not license every price in the sentence.
+        $this->assertSame('', $guard->check('Espresso 2 JD, beans 15 JD.', $facts)->text);
+    }
+
     public function test_building_is_refused_while_a_fact_is_still_unchecked(): void
     {
         $owner = User::factory()->create();

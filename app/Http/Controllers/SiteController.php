@@ -9,6 +9,7 @@ use App\Http\Requests\StoreSiteRequest;
 use App\Models\Section;
 use App\Models\Site;
 use App\Models\Source;
+use App\Services\Generation\GenerationProgress;
 use App\Services\Sources\ReadProgress;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -116,12 +117,14 @@ class SiteController extends Controller
     /**
      * What we captured for one site, with the sources listed.
      */
-    public function show(Site $site, ReadProgress $progress): Response
+    public function show(Site $site, ReadProgress $progress, GenerationProgress $generation): Response
     {
         Gate::authorize('view', $site);
 
-        // A read whose job died would stay "Reading" forever; clear it here.
+        // A job whose worker died would leave the page waiting forever; clear
+        // both halves of the pipeline here.
         $progress->failIfStalled($site);
+        $generation->failIfStalled($site);
 
         $site->load([
             'sources' => fn ($query) => $query->orderBy('id'),

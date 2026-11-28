@@ -7,6 +7,8 @@ use App\Enums\SiteStatus;
 use App\Jobs\GenerateSiteJob;
 use App\Models\Site;
 use App\Services\Facts\FactReview;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * The one place that decides whether a site may be written, so the review
@@ -14,7 +16,12 @@ use App\Services\Facts\FactReview;
  */
 class GenerationStarter
 {
-    public function __construct(private readonly FactReview $review) {}
+    public const COULD_NOT_START = 'We could not start writing your site. Check that the queue worker is running and try again.';
+
+    public function __construct(
+        private readonly FactReview $review,
+        private readonly GenerationProgress $progress,
+    ) {}
 
     /**
      * Queue the generation job and mark the site as being written.
@@ -23,6 +30,9 @@ class GenerationStarter
      */
     public function start(Site $site): ?string
     {
+        // A build whose worker died is not "in progress"; clear it and retry.
+        $this->progress->failIfStalled($site);
+
         if ($site->status === SiteStatus::Generating) {
             return 'We are already writing this site.';
         }
@@ -50,7 +60,19 @@ class GenerationStarter
             'generation_error' => null,
         ]);
 
-        GenerateSiteJob::dispatch($site);
+        try {
+            GenerateSiteJob::dispatch($site);
+        } catch (Throwable $e) {
+            // The queue itself is down: do not leave the page waiting forever.
+            Log::error('Could not queue site generation', [
+                'site_id' => $site->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            $this->progress->fail($site, self::COULD_NOT_START);
+
+            return self::COULD_NOT_START;
+        }
 
         return null;
     }
