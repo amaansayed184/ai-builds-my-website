@@ -36,6 +36,12 @@ const steps = [
 ] as const;
 
 const MAX_FILES = 5;
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_TOTAL_BYTES = 40 * 1024 * 1024;
+
+function totalBytes(files: File[]): number {
+    return files.reduce((sum, file) => sum + file.size, 0);
+}
 
 const textareaClass =
     'min-h-28 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50';
@@ -52,7 +58,17 @@ function formatSize(bytes: number): string {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export default function CreateSite() {
+type UploadLimits = {
+    // Bytes; 0 means the php.ini setting is unlimited.
+    file: number;
+    request: number;
+};
+
+export default function CreateSite({
+    uploadLimits,
+}: {
+    uploadLimits: UploadLimits;
+}) {
     const { data, setData, post, processing, errors } = useForm<IntakeForm>({
         name: '',
         city: '',
@@ -64,6 +80,18 @@ export default function CreateSite() {
 
     const [step, setStep] = useState(0);
     const [dragging, setDragging] = useState(false);
+    const [fileProblem, setFileProblem] = useState<string | null>(null);
+    // PHP's own limits can be lower than what we advertise (a stock install
+    // allows 2 MB per file and 8 MB per request), and a request over its limit
+    // is thrown away before Laravel runs. Use whichever limit is smaller.
+    const fileCap =
+        uploadLimits.file > 0
+            ? Math.min(MAX_FILE_BYTES, uploadLimits.file)
+            : MAX_FILE_BYTES;
+    const totalCap =
+        uploadLimits.request > 0
+            ? Math.min(MAX_TOTAL_BYTES, uploadLimits.request)
+            : MAX_TOTAL_BYTES;
     const stepTop = useRef<HTMLDivElement>(null);
 
     // Image previews are object URLs, so they must be released when the list changes.
@@ -89,23 +117,46 @@ export default function CreateSite() {
 
     function addFiles(incoming: File[]) {
         const next = [...data.files];
+        const refused: string[] = [];
 
         for (const file of incoming) {
-            if (next.length >= MAX_FILES) {
-                break;
+            const alreadyAdded = next.some(
+                (kept) => kept.name === file.name && kept.size === file.size,
+            );
+
+            if (alreadyAdded) {
+                continue;
             }
 
-            if (
-                !next.some(
-                    (kept) =>
-                        kept.name === file.name && kept.size === file.size,
-                )
-            ) {
-                next.push(file);
+            if (next.length >= MAX_FILES) {
+                refused.push(`${file.name} (only ${MAX_FILES} files)`);
+
+                continue;
             }
+
+            if (file.size > fileCap) {
+                refused.push(
+                    `${file.name} is ${formatSize(file.size)}, the limit is ${formatSize(fileCap)}`,
+                );
+
+                continue;
+            }
+
+            if (totalBytes(next) + file.size > totalCap) {
+                refused.push(
+                    `${file.name} would take the upload over ${formatSize(totalCap)} in total`,
+                );
+
+                continue;
+            }
+
+            next.push(file);
         }
 
         setData('files', next);
+        setFileProblem(
+            refused.length > 0 ? `Not added: ${refused.join('; ')}.` : null,
+        );
     }
 
     function onDrop(event: DragEvent<HTMLDivElement>) {
@@ -316,9 +367,11 @@ export default function CreateSite() {
                                         Files
                                     </h2>
                                     <p className="mt-1 text-sm text-muted-foreground">
-                                        Up to {MAX_FILES} files, 10 MB each:
-                                        PDF, text, CSV, Word documents and
-                                        photos. They stay private.
+                                        Up to {MAX_FILES} files,{' '}
+                                        {formatSize(fileCap)} each and{' '}
+                                        {formatSize(totalCap)} in total: PDF,
+                                        text, CSV, Word documents and photos.
+                                        They stay private.
                                     </p>
                                 </div>
 
@@ -362,8 +415,19 @@ export default function CreateSite() {
                                     />
                                     <p className="mt-1 text-xs text-muted-foreground">
                                         {data.files.length} of {MAX_FILES} added
+                                        {data.files.length > 0 &&
+                                            ` · ${formatSize(totalBytes(data.files))}`}
                                     </p>
                                 </div>
+
+                                {fileProblem && (
+                                    <p
+                                        role="alert"
+                                        className="text-sm text-destructive"
+                                    >
+                                        {fileProblem}
+                                    </p>
+                                )}
 
                                 {data.files.length > 0 && (
                                     <ul className="grid gap-2">

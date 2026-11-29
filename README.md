@@ -103,6 +103,21 @@ npm run build
 php artisan queue:work        # in a second terminal
 ```
 
+Stock PHP allows 2 MB per file and 8 MB per request, while the intake accepts 10 MB
+per file (5 files, 40 MB in total). This repo ships a `php.ini` for exactly that, and
+`php artisan serve` only reads it when pointed at it:
+
+```bash
+PHPRC="$(pwd)" php artisan serve      # PowerShell: $env:PHPRC = (Get-Location).Path
+```
+
+On a real server, put the same values (`upload_max_filesize = 12M`,
+`post_max_size = 64M`) in its php.ini. A request over PHP's limit is thrown away
+before Laravel runs, so the only sign is a `POST Content-Length ... exceeds the limit`
+warning and a form that appears to do nothing. The wizard therefore asks the server
+what it accepts and refuses an oversized file in the browser, naming the real limit,
+instead of sending something PHP will discard.
+
 Get a free Gemini key at <https://aistudio.google.com/apikey> and put it in `.env` as
 `GEMINI_API_KEY=`. `GEMINI_MODEL` defaults to `gemini-3.1-flash-lite`; older models such
 as `gemini-2.5-flash` are retired for new keys, and the newest flash models answer `503`

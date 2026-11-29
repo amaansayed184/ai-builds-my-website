@@ -11,6 +11,7 @@ use App\Models\Site;
 use App\Models\Source;
 use App\Services\Generation\GenerationProgress;
 use App\Services\Sources\ReadProgress;
+use App\Support\IniSize;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -49,7 +50,15 @@ class SiteController extends Controller
      */
     public function create(): Response
     {
-        return Inertia::render('sites/create');
+        return Inertia::render('sites/create', [
+            // What PHP itself will accept, so the wizard can refuse a file before
+            // sending a request that PHP would throw away before Laravel runs.
+            // 0 means the ini setting is unlimited.
+            'uploadLimits' => [
+                'file' => IniSize::bytes((string) ini_get('upload_max_filesize')),
+                'request' => IniSize::bytes((string) ini_get('post_max_size')),
+            ],
+        ]);
     }
 
     /**
