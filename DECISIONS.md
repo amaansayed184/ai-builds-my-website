@@ -289,7 +289,7 @@ newer full flash model (`3.5`, `3.6`, `3.7`, `3.8`) answered `503` while I was t
 `gemini-3.1-flash-lite` answered every time, so the default in `config/services.php`,
 `GeminiClient` and `.env.example` moved there, and the README says the variable exists to be
 changed. The error messages were also made honest: a `429` now says the key is out of
-quota or rate limited *and* that free keys may not include Google Search, because "try again
+quota or rate limited _and_ that free keys may not include Google Search, because "try again
 in a minute" was misleading when grounding simply is not on the plan.
 
 That change exposed a quieter problem: with a real key sitting in `.env`, the test suite
@@ -336,10 +336,26 @@ does not depend on call order.
   WhatsApp instead, which needs no backend and cannot silently lose an enquiry.
 - **Custom domains, multi-page sites, image generation, team accounts, drag-and-drop
   layout** — real features, none of them needed to show the golden rule working.
-- **A React Bits landing page on the builder** — Phase 8 was only partly finished: the
-  generated public site got the typography, spacing and scroll-reveal polish, the builder
-  stayed plain shadcn. Adding 5 animation components would have cost bundle weight and a
-  day I did not have, and it would not have made the product more honest.
+- **The React Bits components themselves** — the reference set is generous (MIT plus the
+  Commons Clause, which forbids selling the components on their own), but the three things
+  I actually wanted were a split-text headline, a drifting background and staggered
+  reveals. I wrote those in about eighty lines with the GSAP that already ships for the
+  public page, so the builder bundle gained nothing and there is one animation dependency
+  instead of two. The visual result follows the same ideas: word-by-word rise, calm
+  ambient colour, reveal on scroll, and nothing that moves when the visitor asks for less.
+
+### Phase 8 borrowed ideas, not packages (Phase 8)
+
+The landing page, the four-step intake and the reading checklist were built from the
+reference sites by reimplementing the patterns: a split headline that rises word by word,
+a slow colour wash behind the hero, a three-step explanation, and a "never invents facts"
+section that states the rule in the owner's language. The intake became a wizard
+(Business > Links > Files > Notes) with a real drag-and-drop zone, image previews and a
+summary before submit, because one long form hid how much was optional. The reading
+screen now shows four rows (files, links, web search, facts) whose state comes from the
+source rows the server returns, not from a timer — the same rule as the progress polling.
+Every animation is `gsap.from` or a CSS keyframe behind `motion-safe`, so the page reads
+correctly with no JavaScript and stops moving under `prefers-reduced-motion`.
 
 ## What's next
 

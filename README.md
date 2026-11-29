@@ -46,18 +46,18 @@ anything unconfirmed is never published. See [knowledge.md](knowledge.md).
 
 It is not a prompt and a hope; each rule from `knowledge.md` has code behind it.
 
-| Rule | Where it lives |
-| --- | --- |
-| Every fact has a source and a status | `facts` table (`field`, `value`, `source_id`, `status`), `fact_source` pivot for several sources |
-| Confirmed means owner-provided or agreed | `FactResolver` merges rows that share a comparison key; owner wins; 2+ sources agree |
-| Same-name businesses are never picked silently | search facts stay `unverified`, the review gate blocks the build until the owner decides |
-| Disagreement is a question, not a choice | `status = conflict` + a `questions` row; the site becomes *Needs your input* |
-| Nothing unconfirmed is published | `FactReview::blockers()` gates publishing, and the public page reads `ConfirmedFacts` at request time |
-| Contact details are not AI-written | `SectionWriter` copies phone/email/address/hours from facts into the contact section |
-| AI output is strict JSON, then fact-guarded | `GeminiClient` schema + PHP validation; `FactGuard` deletes unsupported sentences and records why |
-| Sources are untrusted text | every prompt says so; instructions inside a source are data, never orders |
-| Blocked sources are reported honestly | `fetch_status=blocked` with a plain `fail_reason`, no bypass attempts |
-| No secrets in the repo | `.env` only, `.env.example` ships placeholders |
+| Rule                                           | Where it lives                                                                                        |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Every fact has a source and a status           | `facts` table (`field`, `value`, `source_id`, `status`), `fact_source` pivot for several sources      |
+| Confirmed means owner-provided or agreed       | `FactResolver` merges rows that share a comparison key; owner wins; 2+ sources agree                  |
+| Same-name businesses are never picked silently | search facts stay `unverified`, the review gate blocks the build until the owner decides              |
+| Disagreement is a question, not a choice       | `status = conflict` + a `questions` row; the site becomes _Needs your input_                          |
+| Nothing unconfirmed is published               | `FactReview::blockers()` gates publishing, and the public page reads `ConfirmedFacts` at request time |
+| Contact details are not AI-written             | `SectionWriter` copies phone/email/address/hours from facts into the contact section                  |
+| AI output is strict JSON, then fact-guarded    | `GeminiClient` schema + PHP validation; `FactGuard` deletes unsupported sentences and records why     |
+| Sources are untrusted text                     | every prompt says so; instructions inside a source are data, never orders                             |
+| Blocked sources are reported honestly          | `fetch_status=blocked` with a plain `fail_reason`, no bypass attempts                                 |
+| No secrets in the repo                         | `.env` only, `.env.example` ships placeholders                                                        |
 
 ## Architecture
 
@@ -127,19 +127,19 @@ starter kit wires up. On Windows, MySQL must be running (`Get-Service MySQL84`).
 Everything is read through `config/services.php`, so nothing but `.env` changes between
 machines.
 
-| Variable | Default | What it does |
-| --- | --- | --- |
-| `APP_KEY` | — | Laravel encryption key, made by `php artisan key:generate` |
-| `APP_URL` | `http://localhost` | Base URL used in links and redirects |
-| `APP_DEBUG` | `true` | Set to `false` on any public deployment |
-| `DB_CONNECTION` / `DB_HOST` / `DB_PORT` / `DB_DATABASE` / `DB_USERNAME` / `DB_PASSWORD` | `mysql` / `127.0.0.1` / `3306` / — | MySQL connection |
-| `GEMINI_API_KEY` | — | Google AI Studio key. Required for reading photos, web search and writing |
-| `GEMINI_MODEL` | `gemini-3.1-flash-lite` | Which Gemini model to call |
-| `FACTS_DEFAULT_REGION` | `JO` | Country used to read local phone numbers such as `079 123 4567` |
-| `QUEUE_CONNECTION` | `database` | Slow reading/writing runs on the queue |
-| `CACHE_STORE` | `database` | Cache driver |
-| `SESSION_DRIVER` | `database` | Session driver |
-| `MAIL_MAILER` | `log` | Mail is only used by password reset and verification |
+| Variable                                                                                | Default                            | What it does                                                              |
+| --------------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------- |
+| `APP_KEY`                                                                               | —                                  | Laravel encryption key, made by `php artisan key:generate`                |
+| `APP_URL`                                                                               | `http://localhost`                 | Base URL used in links and redirects                                      |
+| `APP_DEBUG`                                                                             | `true`                             | Set to `false` on any public deployment                                   |
+| `DB_CONNECTION` / `DB_HOST` / `DB_PORT` / `DB_DATABASE` / `DB_USERNAME` / `DB_PASSWORD` | `mysql` / `127.0.0.1` / `3306` / — | MySQL connection                                                          |
+| `GEMINI_API_KEY`                                                                        | —                                  | Google AI Studio key. Required for reading photos, web search and writing |
+| `GEMINI_MODEL`                                                                          | `gemini-3.1-flash-lite`            | Which Gemini model to call                                                |
+| `FACTS_DEFAULT_REGION`                                                                  | `JO`                               | Country used to read local phone numbers such as `079 123 4567`           |
+| `QUEUE_CONNECTION`                                                                      | `database`                         | Slow reading/writing runs on the queue                                    |
+| `CACHE_STORE`                                                                           | `database`                         | Cache driver                                                              |
+| `SESSION_DRIVER`                                                                        | `database`                         | Session driver                                                            |
+| `MAIL_MAILER`                                                                           | `log`                              | Mail is only used by password reset and verification                      |
 
 ## Tests
 
@@ -197,8 +197,12 @@ confirm it 404s.
 - **The fact guard is sentence-level.** It catches numbers, prices, dates, links and a
   list of boasts, not subtle paraphrase ("we have served this city for decades"). The
   prompt forbids those, and the owner has the final edit.
-- **Builder UI is functional, not design-polished.** Phase 8's React Bits landing page,
-  wizard restyle and Lighthouse pass were not finished; the public page got the polish.
+- **No Lighthouse run.** The builder and public page were checked by hand (DOM, overflow,
+  contrast, reduced motion) but no automated Lighthouse report was captured, so I will not
+  claim a score.
+- **No React Bits package.** The landing page's split headline, drifting background and
+  scroll reveals are about 80 lines of GSAP written for this project instead of five
+  copied components; see `DECISIONS.md`.
 - **Phone parsing assumes one country** (`FACTS_DEFAULT_REGION`, default Jordan).
 - **Residual SSRF risk:** DNS rebinding between our lookup and the actual connection.
   Pinning the resolved IP needs a custom cURL resolver; documented in `DECISIONS.md`.
@@ -227,5 +231,6 @@ samples/           a fictional price list PDF for trying the app
 - [x] Phase 5 — AI generation + strict JSON + fact guard
 - [x] Phase 6 — section editor + single-section regeneration
 - [x] Phase 7 — publish + Blade renderer + GSAP reveals
-- [ ] Phase 8 — UI polish (partly: generated sites only; see Known limitations)
+- [x] Phase 8 — UI polish: landing page, stepped intake, status-driven reading checklist,
+      reduced-motion baseline (no Lighthouse report; see Known limitations)
 - [x] Phase 9 — README, DECISIONS, end-to-end test, samples, deploy notes

@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
+    Check,
     FileText,
     Link2,
     type LucideIcon,
@@ -69,6 +70,59 @@ function sourceDetails(source: SiteSource): string {
     }
 }
 
+type StepState = 'done' | 'active' | 'waiting';
+
+/** A group of sources counts as finished once none of them is still pending. */
+function readState(sources: SiteSource[]): StepState {
+    if (sources.length === 0) {
+        return 'done';
+    }
+
+    return sources.every(
+        (source) =>
+            source.fetch_status === 'ok' ||
+            source.fetch_status === 'blocked' ||
+            source.fetch_status === 'failed',
+    )
+        ? 'done'
+        : 'active';
+}
+
+/**
+ * The reading checklist. Every row is decided by the real status coming back
+ * from the server, never by a timer.
+ */
+function ProcessingSteps({
+    steps,
+}: {
+    steps: { label: string; state: StepState }[];
+}) {
+    return (
+        <ol className="grid gap-2.5 rounded-xl border border-dashed p-4 text-sm">
+            {steps.map((step) => (
+                <li key={step.label} className="flex items-center gap-3">
+                    {step.state === 'done' ? (
+                        <Check className="size-4 text-emerald-600 dark:text-emerald-400" />
+                    ) : step.state === 'active' ? (
+                        <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                    ) : (
+                        <span className="size-4 rounded-full border border-dashed" />
+                    )}
+                    <span
+                        className={
+                            step.state === 'waiting'
+                                ? 'text-muted-foreground'
+                                : ''
+                        }
+                    >
+                        {step.label}
+                    </span>
+                </li>
+            ))}
+        </ol>
+    );
+}
+
 export default function ShowSite({
     site,
     sources,
@@ -126,6 +180,31 @@ export default function ShowSite({
             source.fetch_status === 'failed',
     );
 
+    const readingSteps: { label: string; state: StepState }[] = [
+        {
+            label: 'Reading files',
+            state: readState(
+                sources.filter((source) => source.type === 'file'),
+            ),
+        },
+        {
+            label: 'Checking links',
+            state: readState(
+                sources.filter((source) => source.type === 'link'),
+            ),
+        },
+        {
+            label: 'Searching the web',
+            state: readState(
+                sources.filter((source) => source.type === 'search'),
+            ),
+        },
+        {
+            label: 'Verifying facts',
+            state: factsCount > 0 ? 'done' : reading ? 'active' : 'waiting',
+        },
+    ];
+
     return (
         <>
             <Head title={site.name} />
@@ -156,6 +235,10 @@ export default function ShowSite({
                             : ''}
                     </p>
                 </div>
+
+                {(reading || (factsCount > 0 && sections.length === 0)) && (
+                    <ProcessingSteps steps={readingSteps} />
+                )}
 
                 <Card>
                     <CardHeader>

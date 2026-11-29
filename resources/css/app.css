@@ -141,3 +141,27 @@
         @apply bg-background text-foreground;
     }
 }
+
+/* Slow drift used by the landing page's colour wash. */
+@keyframes drift {
+    0%,
+    100% {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    50% {
+        transform: translate3d(2.5rem, 1.5rem, 0) scale(1.08);
+    }
+}
+
+/* Anyone who asks for less motion gets none, from any component. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
+}

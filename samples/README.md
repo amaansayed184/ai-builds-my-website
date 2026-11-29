@@ -14,6 +14,6 @@ How to use it:
 2. Name: Corner Bakery. City: Amman.
 3. Notes: paste a couple of lines, for example
    "Corner Bakery, 12 Fictional Street, Amman. Phone 079 000 0000.
-    Open Saturday to Thursday, 7:00 to 19:00."
+   Open Saturday to Thursday, 7:00 to 19:00."
 4. Files: upload this PDF (its prices become facts).
 5. Read my sources, review the facts, then build and publish.
