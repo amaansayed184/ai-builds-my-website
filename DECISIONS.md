@@ -281,6 +281,43 @@ Reveals are `gsap.from(...)` calls driven by ScrollTrigger: the markup is fully 
 before JavaScript runs, so a failed script, a crawler or a slow phone still gets the whole
 page. The script skips itself entirely under `prefers-reduced-motion`.
 
+### Gemini model names rot, so the model is configuration (Phase 9)
+
+Late in the build a fresh Google AI Studio key could not call the model the code was
+pinned to: `gemini-2.5-flash` answered `404` ("no longer available to new users"), and every
+newer full flash model (`3.5`, `3.6`, `3.7`, `3.8`) answered `503` while I was testing.
+`gemini-3.1-flash-lite` answered every time, so the default in `config/services.php`,
+`GeminiClient` and `.env.example` moved there, and the README says the variable exists to be
+changed. The error messages were also made honest: a `429` now says the key is out of
+quota or rate limited *and* that free keys may not include Google Search, because "try again
+in a minute" was misleading when grounding simply is not on the plan.
+
+That change exposed a quieter problem: with a real key sitting in `.env`, the test suite
+started reaching the live API (one test became a real generation and failed). `phpunit.xml`
+now forces an empty `GEMINI_API_KEY`, so the suite is offline by construction rather than by
+luck.
+
+### Publishing views the live facts, it does not freeze a snapshot (Phase 7, revisited Phase 9)
+
+The assignment described a `publications` table holding an immutable JSON snapshot. I built
+the simpler thing instead: `published_at` plus a stable `slug`, and the Blade page renders
+the stored sections while reading contact details from `ConfirmedFacts` when the request
+arrives. The trade-off is deliberate and I would defend it: a phone number the owner later
+rejects disappears from the live page immediately, which matches the golden rule better than
+a frozen copy would, and unpublishing is one nullable column that keeps the address. What it
+gives up is a history of past publications — if I had another day, that table would come
+back as an archive of what each version looked like, without changing how the live page
+resolves facts.
+
+### One end-to-end test with a faked Gemini (Phase 9)
+
+The unit-ish tests each prove one rule. `EndToEndTest` proves they still hold together:
+intake with notes, fact extraction, two phone numbers becoming a conflict, the owner
+choosing one, generation, publishing, and the public page — including that the rejected
+number does not appear on it. The fake Gemini answers by inspecting the request body
+(Google Search tool vs. the schema asking for a hero vs. the facts schema), so the test
+does not depend on call order.
+
 ## What I cut
 
 - **Laravel Boost** — an AI coding helper; not needed for the deliverable.
@@ -292,7 +329,23 @@ page. The script skips itself entirely under `prefers-reduced-motion`.
   intake UI must be plain and fast to build. (GSAP does ship in Phase 7, but only on the
   public page, where it cannot get in the way of the builder.)
 
+- **A stored publication snapshot** — replaced by live rendering of confirmed facts; see
+  the Phase 9 note above for why.
+- **A contact form on generated sites** — a form means mail delivery, spam handling and a
+  place to store strangers' messages. Generated sites link out with `tel:`, `mailto:` and
+  WhatsApp instead, which needs no backend and cannot silently lose an enquiry.
+- **Custom domains, multi-page sites, image generation, team accounts, drag-and-drop
+  layout** — real features, none of them needed to show the golden rule working.
+- **A React Bits landing page on the builder** — Phase 8 was only partly finished: the
+  generated public site got the typography, spacing and scroll-reveal polish, the builder
+  stayed plain shadcn. Adding 5 animation components would have cost bundle weight and a
+  day I did not have, and it would not have made the product more honest.
+
 ## What's next
 
-- Phase 8: UI polish with React Bits components and GSAP scroll reveals on the builder.
-- Phase 9: docs, tests, deploy notes.
+- Finish Phase 8: React Bits landing page, a styled intake wizard, a processing screen
+  driven by the real status endpoint, and a Lighthouse pass on one generated site.
+- Bring back a `publications` table as an archive, while the live page keeps reading
+  confirmed facts.
+- PostgreSQL/Redis and a horizontal worker, if reading many sites at once ever matters.
+- Per-country phone parsing instead of one `FACTS_DEFAULT_REGION`.

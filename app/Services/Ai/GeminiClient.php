@@ -173,7 +173,7 @@ class GeminiClient
     {
         return match (true) {
             $status === 401, $status === 403 => 'The Gemini API key was rejected. Check GEMINI_API_KEY in .env.',
-            $status === 429 => 'The AI service is rate limiting us right now. Try again in a minute.',
+            $status === 429 => 'The AI service is out of quota for this key or rate limiting it. Wait a minute and try again; free keys may not include Google Search.',
             $status >= 500 => 'The AI service is having trouble right now (HTTP '.$status.'). Try again later.',
             default => 'The AI service answered with an error (HTTP '.$status.').',
         };
@@ -190,6 +190,6 @@ class GeminiClient
     {
         $model = config('services.gemini.model');
 
-        return is_string($model) && $model !== '' ? $model : 'gemini-2.5-flash';
+        return is_string($model) && $model !== '' ? $model : 'gemini-3.1-flash-lite';
     }
 }
