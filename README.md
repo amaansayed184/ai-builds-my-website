@@ -91,7 +91,7 @@ flowchart TD
 ## Setup
 
 ```bash
-git clone <this repo> ai-builds-my-website
+git clone https://github.com/amaansayed184/ai-builds-my-website.git
 cd ai-builds-my-website
 composer install
 cp .env.example .env          # Windows: copy .env.example .env
