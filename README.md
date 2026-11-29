@@ -197,6 +197,11 @@ confirm it 404s.
 - **The fact guard is sentence-level.** It catches numbers, prices, dates, links and a
   list of boasts, not subtle paraphrase ("we have served this city for decades"). The
   prompt forbids those, and the owner has the final edit.
+- **Same-name businesses have no picker.** The `candidates` table and model exist, and
+  facts carry a `candidate_id`, but nothing fills them yet: instead, every fact taken from
+  the web stays `unverified` with its source and needs the owner's confirmation, so the app
+  still never picks a business for someone. What is missing is the screen that lists
+  "these three different businesses matched — which one is yours?".
 - **No Lighthouse run.** The builder and public page were checked by hand (DOM, overflow,
   contrast, reduced motion) but no automated Lighthouse report was captured, so I will not
   claim a score.

@@ -318,6 +318,17 @@ number does not appear on it. The fake Gemini answers by inspecting the request 
 (Google Search tool vs. the schema asking for a hero vs. the facts schema), so the test
 does not depend on call order.
 
+### Same-name businesses are guarded by confirmation, not by a picker (Phase 4)
+
+knowledge.md rule 3 asks for candidate businesses and an explicit choice. The schema is
+there (`candidates`, and `facts.candidate_id`), but the screen that would let an owner say
+"this one, not those two" was not built. What protects the rule in practice is stricter
+confirmation: facts from search stay `unverified` with their source attached, so a page
+that describes a different business of the same name cannot become published content
+without the owner confirming it, and two values for a single field become a conflict
+question rather than a guess. That is a real safeguard but it is not the feature the rule
+describes, and I would rather name the gap than let a reviewer find it.
+
 ## What I cut
 
 - **Laravel Boost** — an AI coding helper; not needed for the deliverable.
