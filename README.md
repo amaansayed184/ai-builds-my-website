@@ -104,7 +104,16 @@ yourself — each save is stored as a new version — or press **Write a new ver
 the AI rewrite just that section: it receives your confirmed facts plus the current copy
 as context, its answer goes through the same fact guard, and every other section stays
 exactly as it was. Contact details are shown read-only there, because they are copied
-from facts rather than written. Public pages are Phase 7.
+from facts rather than written.
+
+When the site looks right, press **Publish**. It gets a public address like `/s/your-business`
+that anyone can open without an account. That page is a plain Blade template — it prints
+the same sections you edited, with contact details read from your **confirmed** facts at
+the moment the page loads, so a fact you later reject or unconfirm disappears from the
+public page immediately. Publishing is refused while the site has no pages or while an
+important fact is still unconfirmed. **Unpublish** takes the page offline and keeps the
+address for next time. The page uses GSAP for small scroll reveals; the text is visible
+without JavaScript and motion is skipped for anyone who asks for reduced motion.
 
 ## Where things live
 
@@ -129,6 +138,6 @@ docs/              phase-by-phase notes (added as phases land)
 - [x] Phase 4 — normalisation, conflicts, review screen, gate
 - [x] Phase 5 — AI generation + strict JSON + fact guard
 - [x] Phase 6 — section editor + single-section regeneration
-- [ ] Phase 7 — publish + public renderer
+- [x] Phase 7 — publish + Blade renderer + GSAP reveals
 - [ ] Phase 8 — UI polish
 - [ ] Phase 9 — README, DECISIONS, tests, deploy notes

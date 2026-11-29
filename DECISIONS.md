@@ -250,6 +250,37 @@ existing source list already renders. Fact-extraction failures are logged and ap
 there too when the search row has no reason of its own, so the owner is never left with
 an empty page and no explanation.
 
+### Public pages are Blade, not React (Phase 7)
+
+A published site is read by customers, not by the owner, and it must work without an
+account, without Inertia and without the builder's JavaScript. A plain Blade template with
+its own inline CSS does that in one file, escapes every value by default, and gives the
+page a look of its own instead of the builder's shadcn chrome. The only asset it loads is
+one small Vite entry for the scroll reveals.
+
+### Contact details are read from confirmed facts when the page loads (Phase 7)
+
+The contact section stores a copy of the details at the time it was written, but the
+public page deliberately ignores that copy and asks `ConfirmedFacts` instead. If the
+owner later rejects a phone number or leaves a fact unconfirmed, the public page cannot
+keep showing it. Section wording still comes from the stored sections — that text has
+already been through the fact guard, and edits the owner typed are the owner's own words.
+
+### Publishing is `published_at`, and the slug never changes (Phase 7)
+
+The public route resolves a site by its slug and returns 404 unless `published_at` is
+set, so taking a site down is one nullable column and does not touch its content. The slug
+is assigned on the first publish (from the business name, with `-2`, `-3` on clashes) and
+kept afterwards, so unpublishing and republishing returns to the same address rather than
+breaking a link someone already shared. `SiteStatus::Published` is a label on top of that;
+a rewrite of a published section returns the site to `published`, not `built`.
+
+### GSAP animates, it never hides content (Phase 7)
+
+Reveals are `gsap.from(...)` calls driven by ScrollTrigger: the markup is fully visible
+before JavaScript runs, so a failed script, a crawler or a slow phone still gets the whole
+page. The script skips itself entirely under `prefers-reduced-motion`.
+
 ## What I cut
 
 - **Laravel Boost** — an AI coding helper; not needed for the deliverable.
@@ -258,10 +289,10 @@ an empty page and no explanation.
 - **`database/database.sqlite`** — the installer creates it by default; this project is
   MySQL-only, so `.env` uses `DB_CONNECTION=mysql`.
 - **React Bits / GSAP on the builder** — deliberately deferred to Phase 8. Phase 2's
-  intake UI must be plain and fast to build.
+  intake UI must be plain and fast to build. (GSAP does ship in Phase 7, but only on the
+  public page, where it cannot get in the way of the builder.)
 
 ## What's next
 
-- Phase 7: publish + Blade renderer at `/s/{slug}`.
-- Phase 8: UI polish with React Bits components and GSAP scroll reveals.
+- Phase 8: UI polish with React Bits components and GSAP scroll reveals on the builder.
 - Phase 9: docs, tests, deploy notes.

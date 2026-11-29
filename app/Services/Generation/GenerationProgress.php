@@ -36,9 +36,14 @@ class GenerationProgress
             return false;
         }
 
-        // A site that already has pages stays "built"; the old sections are
-        // still there. A site without pages goes back to "ready".
-        $fallback = $site->sections()->exists() ? SiteStatus::Generated : SiteStatus::Ready;
+        // A site that already has pages stays "built" (or "published" when it
+        // is live); the old sections are still there. A site without pages goes
+        // back to "ready".
+        $fallback = match (true) {
+            ! $site->sections()->exists() => SiteStatus::Ready,
+            $site->published_at !== null => SiteStatus::Published,
+            default => SiteStatus::Generated,
+        };
 
         $site->update([
             'status' => $fallback,
@@ -60,7 +65,7 @@ class GenerationProgress
         }
 
         $site->update([
-            'status' => SiteStatus::Generated,
+            'status' => $site->published_at !== null ? SiteStatus::Published : SiteStatus::Generated,
             'generation_error' => null,
             'generated_at' => now(),
         ]);

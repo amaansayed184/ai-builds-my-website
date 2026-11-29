@@ -146,6 +146,9 @@ class SiteController extends Controller
             'ai_configured' => filled(config('services.gemini.key')),
             'building' => $site->status === SiteStatus::Generating,
             'generation_error' => $site->generation_error,
+            'published_url' => $site->published_at !== null && $site->slug !== null
+                ? route('sites.public', $site->slug)
+                : null,
             'sections' => $site->sections->map(fn (Section $section): array => [
                 'id' => $section->id,
                 'key' => $section->key,

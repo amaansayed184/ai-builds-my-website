@@ -78,6 +78,7 @@ export default function ShowSite({
     generation_error: generationError,
     facts_count: factsCount,
     ai_configured: aiConfigured,
+    published_url: publishedUrl,
 }: {
     site: SiteDetail;
     sources: SiteSource[];
@@ -87,6 +88,7 @@ export default function ShowSite({
     generation_error: string | null;
     facts_count: number;
     ai_configured: boolean;
+    published_url: string | null;
 }) {
     const busy = reading || building;
 
@@ -106,6 +108,7 @@ export default function ShowSite({
                     'building',
                     'generation_error',
                     'facts_count',
+                    'published_url',
                 ],
             });
         }, 2000);
@@ -265,6 +268,71 @@ export default function ShowSite({
                                     .env.
                                 </p>
                             )}
+                        </div>
+
+                        <div className="space-y-3 rounded-lg border border-dashed p-4">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-sm font-medium">
+                                    Public page
+                                </span>
+                                <Badge variant="outline" className="text-xs">
+                                    {site.status === 'published'
+                                        ? 'Live'
+                                        : 'Not published'}
+                                </Badge>
+                            </div>
+                            <p className="text-sm text-muted-foreground">
+                                {site.status === 'published'
+                                    ? 'Anyone with the link can read this page. It shows your sections and your confirmed facts, nothing else.'
+                                    : 'Publishing puts these sections on a public link. Contact details are read from your confirmed facts each time the page loads, so nothing unconfirmed is ever shown.'}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-3">
+                                {publishedUrl && (
+                                    <Button asChild variant="outline">
+                                        <a
+                                            href={publishedUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                        >
+                                            Open your site
+                                        </a>
+                                    </Button>
+                                )}
+                                {site.status === 'published' ? (
+                                    <Button
+                                        variant="outline"
+                                        onClick={() =>
+                                            router.post(
+                                                `/sites/${site.id}/unpublish`,
+                                                {},
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                    >
+                                        Unpublish
+                                    </Button>
+                                ) : (
+                                    <Button
+                                        onClick={() =>
+                                            router.post(
+                                                `/sites/${site.id}/publish`,
+                                                {},
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                        disabled={
+                                            building || sections.length === 0
+                                        }
+                                    >
+                                        Publish
+                                    </Button>
+                                )}
+                                {sections.length === 0 && (
+                                    <p className="text-xs text-muted-foreground">
+                                        Build the site first.
+                                    </p>
+                                )}
+                            </div>
                         </div>
                     </CardContent>
                 </Card>
