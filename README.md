@@ -118,15 +118,67 @@ warning and a form that appears to do nothing. The wizard therefore asks the ser
 what it accepts and refuses an oversized file in the browser, naming the real limit,
 instead of sending something PHP will discard.
 
-Get a free Gemini key at <https://aistudio.google.com/apikey> and put it in `.env` as
-`GEMINI_API_KEY=`. `GEMINI_MODEL` defaults to `gemini-3.1-flash-lite`; older models such
-as `gemini-2.5-flash` are retired for new keys, and the newest flash models answer `503`
-while they are busy. Google Search grounding on that free key returns `429` (quota), in
-which case the web-research source is marked failed with the reason and notes/uploads
-still work — the rest of the app does not need it.
+The app needs a Gemini API key to read photos, research the web and write the site. The
+next section is the whole procedure.
 
-Keys never go in the repo. Email verification is offered in Settings but is **not**
-required: sign up with any address and use the app immediately, so grading needs no inbox.
+## Add your Gemini API key
+
+You need one key; nothing else is required to run the app.
+
+1. Open <https://aistudio.google.com/apikey> and sign in with any Google account.
+2. Click **Create API key** (it may ask you to pick or create a project first) and copy
+   the key — it starts with `AIza…`.
+3. Open `.env` in the project root (the copy you made from `.env.example`, never
+   `.env.example` itself) and set the line, with no quotes and no spaces around `=`:
+
+   ```dotenv
+   GEMINI_API_KEY=AIza...your-key-here
+   ```
+
+4. Clear the cached config so the change is read, and restart the queue worker, because a
+   worker that started before the key existed keeps the old environment:
+
+   ```bash
+   php artisan config:clear
+   # then stop the running `php artisan queue:work` / `composer run dev` and start it again
+   ```
+
+5. Try it: sign up, create a site with a name, a city and the sample PDF in `samples/`,
+   then watch the reading checklist. If the key is missing or wrong, the source rows turn
+   red with the reason instead of failing silently, and `storage/logs/laravel.log` holds
+   the HTTP status Gemini returned.
+
+How it is wired: `GEMINI_API_KEY` and `GEMINI_MODEL` are read in `config/services.php`
+and used only by `app/Services/GeminiClient.php`, which runs on the server. The key is
+never sent to the browser, never written into a page and never logged.
+
+**Keys never go in the repo.** `.env` is git-ignored; `.env.example` ships the variable
+with an empty value. If you already pushed a key by mistake, revoke it in AI Studio and
+create a new one. On a deployed copy, set `GEMINI_API_KEY` in the host's environment
+variables (or its `.env`), not in any file you commit.
+
+`GEMINI_MODEL` defaults to `gemini-3.1-flash-lite`. Older models such as
+`gemini-2.5-flash` are retired for new keys, and the newest flash models answer `503`
+while they are busy, so leave the default unless a model is retired.
+
+### What the free key can and cannot do
+
+A free AI Studio key is enough to run every feature that is written in this repo, but it
+does **not** include paid Google Search grounding. In practice:
+
+| With a free key                                               | Result                                                                  |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Notes, links, PDF / DOCX / CSV / text uploads                  | Work — facts are read from your own sources                             |
+| Photo understanding (Gemini vision)                            | Works within the free rate limits                                       |
+| Writing hero / about / services / contact from confirmed facts | Works within the free rate limits                                       |
+| Web search for public context (grounded search)                | Answers `429`; the source is marked failed with that reason, never faked |
+
+So on a free key a site is built from what the owner supplies, not from a web lookup, and
+very fast repeated builds can hit the free per-minute quota (also `429`) — wait a minute
+and retry. With a billed key the search source works too; nothing else in the code changes.
+
+Email verification is offered in Settings but is **not** required: sign up with any
+address and use the app immediately, so grading needs no inbox.
 
 ## Run it
 
@@ -159,7 +211,7 @@ machines.
 ## Tests
 
 ```bash
-php artisan test        # 108 tests
+php artisan test        # 110 tests
 ./vendor/bin/pint --test
 ./vendor/bin/phpstan analyse --memory-limit=1G
 npm run types:check
@@ -206,7 +258,11 @@ confirm it 404s.
 ## Known limitations
 
 - **No billing-backed Google Search on a free key.** Grounded search needs a paid key; the
-  source is marked failed with the reason instead of guessing.
+  source is marked failed with the reason instead of guessing. This is why the recorded
+  demo builds a site from uploaded notes, a PDF and links rather than a live web search:
+  a free key cannot do the search step, so the demo shows that limitation instead of
+  hiding it. Everything else — reading, review, writing, editing, publishing — runs on
+  the free key.
 - **One page per site.** No multi-page navigation, no contact form (deliberate: `tel:`,
   `mailto:` and WhatsApp links only), no custom domains, no image generation.
 - **The fact guard is sentence-level.** It catches numbers, prices, dates, links and a

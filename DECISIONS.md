@@ -329,6 +329,18 @@ without the owner confirming it, and two values for a single field become a conf
 question rather than a guess. That is a real safeguard but it is not the feature the rule
 describes, and I would rather name the gap than let a reviewer find it.
 
+### The free key's missing search is documented as a plan limit, not worked around (Phase 9)
+
+A free AI Studio key runs the whole app except grounded Google Search, which answers `429`
+because the tool is billed. The tempting shortcuts were to scrape a search engine, to ship
+a fake "search" that rephrases the owner's own notes, or to quietly drop the source. All
+three would break the golden rule in different ways, so the app keeps the honest failure:
+the web-research row is marked failed with the reason, and the README has a one-page
+"Add your Gemini API key" section plus a table of what a free key can and cannot do. That
+matters for grading as much as for running it: a reviewer cloning the repo should learn in
+thirty seconds that a key goes in `.env`, that the worker has to be restarted after it, and
+that the demo was built from uploads rather than a web search because of the plan, not a bug.
+
 ## What I cut
 
 - **Laravel Boost** — an AI coding helper; not needed for the deliverable.
